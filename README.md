@@ -197,7 +197,7 @@ cloud model checks the wiring when a step is marked done.
 On the expert dashboard a new question shows at once. When the skill's expert has not been
 on the dashboard for 2 minutes, a Cloud Function (`emailExpert`, in `functions/src`) emails
 them at their Google sign in address: the bench photo, the skill, the step, the question and
-an "Answer on your phone" link that opens the question on `#expert`. At most one email per
+an "Answer this question" link that opens the question on `#expert`. At most one email per
 question, 3 a day per learner and 20 a day per expert.
 
 The email goes through the Firebase Trigger Email extension (Gmail SMTP): the function writes

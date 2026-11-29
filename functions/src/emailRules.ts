@@ -40,7 +40,7 @@ export function emailText(q: EmailQuestion): string {
     '',
     q.hasPhoto ? 'Their bench photo is attached.' : 'Their bench photo is on the dashboard.',
     '',
-    `Answer on your phone: ${q.link}`,
+    `Answer this question: ${q.link}`,
   ].join('\n')
 }
 
@@ -54,7 +54,7 @@ export function emailHtml(q: EmailQuestion): string {
     `<p style="margin:0 0 16px;font-size:18px"><b>${escapeHtml(q.skillTitle.trim())}</b>, step ${q.stepNumber}: ${escapeHtml(q.stepTitle.trim())}</p>`,
     `<p style="margin:0 0 16px">They asked: <b>&ldquo;${escapeHtml(q.question.trim())}&rdquo;</b></p>`,
     photo,
-    `<p style="margin:24px 0"><a href="${escapeHtml(q.link)}" style="display:inline-block;background:#f9d440;color:#0b1e3c;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px">Answer on your phone</a></p>`,
+    `<p style="margin:24px 0"><a href="${escapeHtml(q.link)}" style="display:inline-block;background:#f9d440;color:#0b1e3c;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px">Answer this question</a></p>`,
     '<p style="color:#5b6472;font-size:13px">You get this because no expert had the Surtrix dashboard open when the question came in.</p>',
     '</div>',
   ].join('')

@@ -20,6 +20,7 @@ import {
 } from './experts'
 import { learnersHelped, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine, type SkillsTab } from './expertDashboard.ts'
 import { shrinkPhoto } from './photo.ts'
+import { markExpertActive } from './phoneAlerts.ts'
 import { BADGES, CARD_BADGES, type BadgeId } from './safety.ts'
 import SafetyBadges from './SafetyBadges.tsx'
 import { coachHash, editSkillHash, NEW_SKILL_HASH, SKILLS_HASH } from './screenAddress.ts'
@@ -29,7 +30,9 @@ import './ExpertDashboard.css'
 
 const QUESTIONS_ID = 'xd-questions'
 
-export default function ExpertDashboard() {
+// questionId: opened from a phone alert's link (#129); the dashboard scrolls to that question
+// and opens its answer box once the expert is signed in.
+export default function ExpertDashboard({ questionId }: { questionId?: string }) {
   const [status, setStatus] = useState<ExpertStatus>({ state: 'checking' })
   const [error, setError] = useState<string | null>(null)
 
@@ -51,7 +54,7 @@ export default function ExpertDashboard() {
   }
 
   if (status.state === 'expert') {
-    return <ExpertHome expert={{ userId: status.userId, name: status.name }} onSignOut={signOut} error={error} />
+    return <ExpertHome expert={{ userId: status.userId, name: status.name }} onSignOut={signOut} error={error} questionId={questionId} />
   }
 
   // Before the dashboard, the account card sits in the middle of the space under the
@@ -113,7 +116,7 @@ function HeaderBrand() {
 
 // The signed in expert's dashboard: header, welcome with stats, their skills, the open
 // questions and the badge key.
-function ExpertHome({ expert, onSignOut, error }: { expert: Expert; onSignOut: () => void; error: string | null }) {
+function ExpertHome({ expert, onSignOut, error, questionId }: { expert: Expert; onSignOut: () => void; error: string | null; questionId?: string }) {
   const [skills, setSkills] = useState<SkillSummary[] | null>(null)
   const [skillsFailed, setSkillsFailed] = useState(false)
   const [questions, setQuestions] = useState<OpenQuestion[] | null>(null)
@@ -161,6 +164,21 @@ function ExpertHome({ expert, onSignOut, error }: { expert: Expert; onSignOut: (
       onScreen = false
     }
   }, [expert.userId, answeredCount])
+
+  // Marks this expert as on the dashboard about every minute while the page is in view, so
+  // phone alerts (#129) skip them. A failed mark only means a text may come.
+  useEffect(() => {
+    const mark = () => {
+      if (document.visibilityState === 'visible') markExpertActive(expert.userId).catch((e) => console.warn('Could not mark the expert active', e))
+    }
+    mark()
+    const timer = setInterval(mark, 60_000)
+    document.addEventListener('visibilitychange', mark)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', mark)
+    }
+  }, [expert.userId])
 
   const counts = tabCounts(skills ?? [])
   const openCount = questions?.length ?? 0
@@ -217,6 +235,7 @@ function ExpertHome({ expert, onSignOut, error }: { expert: Expert; onSignOut: (
               questions={questions}
               failed={questionsFailed}
               expert={expert}
+              focusId={questionId}
               onAnswered={() => setAnsweredCount((n) => n + 1)}
             />
             <BadgeKey />
@@ -347,11 +366,14 @@ function OpenQuestions({
   questions,
   failed,
   expert,
+  focusId,
   onAnswered,
 }: {
   questions: OpenQuestion[] | null
   failed: boolean
   expert: Expert
+  // The question a phone alert's link opened (#129).
+  focusId?: string
   onAnswered: () => void
 }) {
   // Cards with a reply typed or sending stay on screen when their question stops being
@@ -391,6 +413,9 @@ function OpenQuestions({
       {failed && <p className="xd-error">Could not load the questions. Reload the page to try again.</p>}
       {!failed && questions === null && <p className="xd-muted">Loading questions</p>}
       {!failed && questions !== null && shown.length === 0 && <p className="xd-muted">No open questions.</p>}
+      {focusId && questions !== null && !shown.some((question) => question.id === focusId) && (
+        <p className="xd-muted">That question was already answered.</p>
+      )}
       <ul className="xd-qlist">
         {shown.map((question) => (
           <QuestionCard
@@ -399,6 +424,7 @@ function OpenQuestions({
             expert={expert}
             now={now}
             stillOpen={openIds.has(question.id)}
+            focused={question.id === focusId}
             hold={(keep) => hold(question, keep)}
             onAnswered={onAnswered}
           />
@@ -414,13 +440,19 @@ type CardProps = {
   now: Date
   // False once the question is no longer in the open list.
   stillOpen: boolean
+  // Opened from a phone alert's link (#129): shown with its answer box open.
+  focused: boolean
   // Keeps the card on screen (true) or lets it go (false).
   hold: (keep: boolean) => void
   onAnswered: () => void
 }
 
-function QuestionCard({ question, expert, now, stillOpen, hold, onAnswered }: CardProps) {
-  const [open, setOpen] = useState(false)
+function QuestionCard({ question, expert, now, stillOpen, focused, hold, onAnswered }: CardProps) {
+  const [open, setOpen] = useState(focused)
+  const card = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    if (focused) card.current?.scrollIntoView({ block: 'start' })
+  }, [focused])
   const [reply, setReply] = useState('')
   const [photo, setPhoto] = useState<{ bytes: Uint8Array; url: string } | null>(null)
   const [preparing, setPreparing] = useState(false)
@@ -482,7 +514,7 @@ function QuestionCard({ question, expert, now, stillOpen, hold, onAnswered }: Ca
   }
 
   return (
-    <li className="xd-q">
+    <li className={focused ? 'xd-q xd-q-focused' : 'xd-q'} ref={card}>
       {question.frameUrl ? (
         <img className="xd-thumb" src={question.frameUrl} alt="The learner's bench photo" />
       ) : (

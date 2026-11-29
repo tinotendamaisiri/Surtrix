@@ -84,11 +84,18 @@ internals.
   write a question to Firestore with the frame, step and question. Expert dashboard
   (Google sign in) lists open questions; the expert replies; the answer is saved to
   the skill.
+* Phone alerts (#129), behind the switch `settings/phoneAlerts`: Cloud Functions
+  (`functions/`, Node 22, us-central1) text a skill's expert through Twilio when a
+  question comes in and they have not been on the dashboard for 2 minutes; a reply by
+  text is saved as their answer. Twilio keys are Cloud Functions secrets only. Functions
+  are deployed by hand from the owner's login, never by the GitHub workflows. Twilio is
+  messaging, not AI: all AI still goes through `firebase/ai`.
 * Offline: on-device Nano gets saved expert answers for the current step and picks
   the one that applies.
 * Firestore: `skills`, `skills/{id}/steps`, `questions`,
-  `skills/{id}/steps/{stepId}/answers` (saved expert answers) and `experts`. The
-  shapes are in the Contracts section of the build plan.
+  `skills/{id}/steps/{stepId}/answers` (saved expert answers) and `experts`, plus for
+  phone alerts `settings`, `expertPhones`, `expertPresence`, `alerts`, `alertCounts`
+  and `learnerAlertCounts`. The shapes are in the Contracts section of the build plan.
 
 ## Brand
 

@@ -44,8 +44,8 @@ export default function Home({ section }: { section?: 'how' }) {
             over your shoulder.
           </h1>
           <p>
-            Point your camera at the work. Surtrix watches each step, checks the wiring before you power on, and calls a
-            real expert when the AI is not sure.
+            Surtrix is a hybrid AI agent for hands-on work: it watches your bench, talks you through each step, warns you
+            before you get hurt, and calls in a real expert when it isn&apos;t sure.
           </p>
           <div className="landing-actions">
             <a className="landing-pill landing-pill-yellow" href={SKILLS_HASH}>
@@ -197,9 +197,9 @@ function Tick({ children }: { children: ReactNode }) {
 const steps: { number: string; where: string; title: string; text: string; icon: ReactNode }[] = [
   {
     number: '01',
-    where: 'YOU',
-    title: 'Select or create a skill',
-    text: 'Pick a skill already verified by experts, or upload your own procedure, a repair guide, a lab sheet or a manual. Surtrix turns it into clear steps it knows how to watch.',
+    where: 'YOU OR AN EXPERT',
+    title: 'Pick or create a skill',
+    text: 'Pick a skill verified by experts, or make one from what you already have: documents, photos, a video, a YouTube link or a voice note. Surtrix drafts the steps, tools and safety badges, and you check them.',
     icon: (
       <>
         <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
@@ -211,9 +211,22 @@ const steps: { number: string; where: string; title: string; text: string; icon:
   },
   {
     number: '02',
+    where: 'SAFETY FIRST',
+    title: 'It warns you first',
+    text: 'Skills and steps carry safety badges, like safety glasses, gloves or live electricity. The coach says them out loud before the step starts.',
+    icon: (
+      <>
+        <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z" />
+        <path d="M12 8.5v4" />
+        <path d="M12 15.5h.01" />
+      </>
+    ),
+  },
+  {
+    number: '03',
     where: 'ON DEVICE',
     title: 'It watches every step',
-    text: 'Point your camera at the work. Gemini Nano runs right on your device, follows each step and keeps working even offline.',
+    text: "Point your camera at the work. Gemini Nano runs right on your device, follows each step and keeps working even offline. When it can't see the step's parts, it tells you what to show it.",
     icon: (
       <>
         <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
@@ -222,7 +235,20 @@ const steps: { number: string; where: string; title: string; text: string; icon:
     ),
   },
   {
-    number: '03',
+    number: '04',
+    where: 'VOICE COACH',
+    title: 'It talks you through it',
+    text: 'Achird, a calm coach voice, reads each step, says what it sees and answers your questions out loud, so your eyes and hands stay on the work.',
+    icon: (
+      <>
+        <path d="M11 5 6 9H3v6h3l5 4z" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+        <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+      </>
+    ),
+  },
+  {
+    number: '05',
     where: 'IN THE CLOUD',
     title: 'It checks before it matters',
     text: 'When you mark a step done, a stronger Gemini model in the cloud checks your work, like the wiring before you power on.',
@@ -234,7 +260,7 @@ const steps: { number: string; where: string; title: string; text: string; icon:
     ),
   },
   {
-    number: '04',
+    number: '06',
     where: 'REAL EXPERT',
     title: 'An expert steps in',
     text: 'When the AI is not sure, one tap sends a photo to a real expert. Their answer is saved, so the next learner gets it instantly, offline too.',
@@ -252,7 +278,7 @@ function HowItWorks({ sectionRef }: { sectionRef: RefObject<HTMLElement | null> 
     <section className="landing-how" ref={sectionRef}>
       <div className="landing-section-head">
         <h2>How it works</h2>
-        <p>On device first, the cloud when it matters, and a real person when the AI is not sure.</p>
+        <p>Safety first, on device while you work, the cloud when it matters, and a real person when the AI is not sure.</p>
       </div>
       <ol className="landing-steps">
         {steps.map((step) => (

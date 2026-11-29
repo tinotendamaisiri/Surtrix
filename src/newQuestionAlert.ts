@@ -6,12 +6,22 @@ import type { OpenQuestion } from './experts.ts'
 
 let audio: AudioContext | null = null
 
-// Two short rising notes. Browsers may keep it silent until the expert has clicked once on the
-// page; nothing else depends on it.
+// Browsers allow sound only after the person has clicked or typed on the page: the dashboard
+// calls this on the first one, so a later chime can play with the tab in the background.
+export function unlockChime(): void {
+  try {
+    audio ??= new AudioContext()
+    audio.resume().catch(() => {})
+  } catch {
+    // No sound in this browser: nothing else depends on it.
+  }
+}
+
+// Two short rising notes. Silent until unlockChime has run after a click or key press.
 export function playChime(): void {
   try {
     audio ??= new AudioContext()
-    void audio.resume()
+    if (audio.state !== 'running') return
     const start = audio.currentTime
     for (const [i, frequency] of [660, 880].entries()) {
       const tone = audio.createOscillator()
@@ -34,6 +44,26 @@ export type NotificationsState = 'unsupported' | 'default' | 'granted' | 'denied
 
 export function notificationsState(): NotificationsState {
   return typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
+}
+
+// Calls onChange when the permission is changed in the browser's settings while the page is
+// open, where the browser can say. Returns a function that stops listening.
+export function watchNotificationsState(onChange: (state: NotificationsState) => void): () => void {
+  let status: PermissionStatus | null = null
+  let stopped = false
+  const changed = () => onChange(notificationsState())
+  navigator.permissions
+    ?.query({ name: 'notifications' })
+    .then((found) => {
+      if (stopped) return
+      status = found
+      found.addEventListener('change', changed)
+    })
+    .catch(() => {})
+  return () => {
+    stopped = true
+    status?.removeEventListener('change', changed)
+  }
 }
 
 // Asks once, from the pill's click.

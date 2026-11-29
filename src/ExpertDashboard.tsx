@@ -19,7 +19,7 @@ import {
   type OpenQuestion,
 } from './experts'
 import { dashboardTitle, learnersHelped, newQuestions, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine, type SkillsTab } from './expertDashboard.ts'
-import { askForNotifications, notificationsState, notifyNewQuestion, playChime, type NotificationsState } from './newQuestionAlert.ts'
+import { askForNotifications, notificationsState, notifyNewQuestion, playChime, unlockChime, watchNotificationsState, type NotificationsState } from './newQuestionAlert.ts'
 import { shrinkPhoto } from './photo.ts'
 import { markExpertActive } from './phoneAlerts.ts'
 import { BADGES, CARD_BADGES, type BadgeId } from './safety.ts'
@@ -139,16 +139,32 @@ function ExpertHome({ expert, onSignOut, error, questionId }: { expert: Expert; 
     }
   }, [expert.userId])
 
-  // New question alerts (#134): the questions seen so far, null until the first list, whose
-  // questions were already waiting and so make no sound.
+  // New question alerts (#134): every question seen while the page is open, null until the first
+  // list, whose questions were already waiting and so make no sound. A question that leaves the
+  // list and comes back is not new again.
   const known = useRef<Set<string> | null>(null)
   const [notifications, setNotifications] = useState<NotificationsState>(() => notificationsState())
+  useEffect(() => watchNotificationsState(setNotifications), [])
+  // The first click or key press on the dashboard lets a later chime play.
+  useEffect(() => {
+    const unlock = () => {
+      unlockChime()
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+    window.addEventListener('pointerdown', unlock)
+    window.addEventListener('keydown', unlock)
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [])
   useEffect(
     () =>
       watchOpenQuestions(
         (open) => {
           const fresh = newQuestions(known.current, open)
-          known.current = new Set(open.map((question) => question.id))
+          known.current = new Set([...(known.current ?? []), ...open.map((question) => question.id)])
           if (fresh.length > 0) {
             playChime()
             for (const question of fresh) notifyNewQuestion(question, (id) => void (window.location.hash = expertQuestionHash(id)))
@@ -261,6 +277,7 @@ function ExpertHome({ expert, onSignOut, error, questionId }: { expert: Expert; 
               failed={questionsFailed}
               expert={expert}
               focusId={questionId}
+              focusSeen={questionId !== undefined && (known.current?.has(questionId) ?? false)}
               notifications={notifications}
               onNotifications={() => askForNotifications().then(setNotifications, (e) => console.warn('Could not ask for notifications', e))}
               onAnswered={() => setAnsweredCount((n) => n + 1)}
@@ -394,6 +411,7 @@ function OpenQuestions({
   failed,
   expert,
   focusId,
+  focusSeen,
   notifications,
   onNotifications,
   onAnswered,
@@ -403,6 +421,8 @@ function OpenQuestions({
   expert: Expert
   // The question a link or notification opened (#129, #134).
   focusId?: string
+  // Whether this page has listed that question at any time (then it was answered here, or is shown).
+  focusSeen: boolean
   notifications: NotificationsState
   onNotifications: () => void
   onAnswered: () => void
@@ -446,11 +466,12 @@ function OpenQuestions({
         </button>
       )}
       {notifications === 'denied' && <p className="xd-muted xd-small-text">Notifications are blocked for Surtrix in this browser's settings.</p>}
+      {notifications === 'unsupported' && <p className="xd-muted xd-small-text">This browser can not show notifications. Keep this tab open to see new questions.</p>}
       <p className="xd-muted xd-small-text">Learners see your answer straight away. It is saved to the skill, so the next learner gets it even offline.</p>
       {failed && <p className="xd-error">Could not load the questions. Reload the page to try again.</p>}
       {!failed && questions === null && <p className="xd-muted">Loading questions</p>}
       {!failed && questions !== null && shown.length === 0 && <p className="xd-muted">No open questions.</p>}
-      {focusId && questions !== null && !shown.some((question) => question.id === focusId) && (
+      {focusId && questions !== null && !focusSeen && !shown.some((question) => question.id === focusId) && (
         <p className="xd-muted">That question was already answered.</p>
       )}
       <ul className="xd-qlist">

@@ -162,6 +162,20 @@ describe("saving the expert's reply by text", () => {
     expect((await db.doc('questions/q-2').get()).get('reply.text')).toBe('Second one.')
   })
 
+  test("a reference no text carried is part of the answer, and a Yes is an answer", async () => {
+    await alert()
+    expect(await answerByText(db, { from: '+15550000001', body: '#step 3 is wrong, use row 10.' }, NOW + 60_000)).toBe(REPLY_WORDS.sent)
+    expect((await db.doc('questions/q-1').get()).get('reply.text')).toBe('#step 3 is wrong, use row 10.')
+    await db.doc('questions/q-7').set(question())
+    await alert('q-7', question(), sender(), NOW + 61_000)
+    expect(await answerByText(db, { from: '+15550000001', body: 'Yes' }, NOW + 90_000)).toBe(REPLY_WORDS.sent)
+    expect((await db.doc('questions/q-7').get()).get('reply.text')).toBe('Yes')
+  })
+
+  test('a question whose step id is not a step texts nobody', async () => {
+    expect((await alert('q-8', { ...question(), stepId: 'step-2/answers/x' })).outcome).toBe('no-skill')
+  })
+
   test("Twilio's opt out words and a number no expert saved get no answer and no text back", async () => {
     await alert()
     expect(await answerByText(db, { from: '+15550000001', body: 'STOP' }, NOW)).toBeNull()

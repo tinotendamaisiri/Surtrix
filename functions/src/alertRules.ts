@@ -58,9 +58,10 @@ export function refFor(questionId: string): string {
   return ref
 }
 
+// Cut by whole characters, so an emoji is never split in half.
 function clip(text: string, max: number): string {
-  const plain = text.replace(/\s+/g, ' ').trim()
-  return plain.length <= max ? plain : `${plain.slice(0, max - 3).trimEnd()}...`
+  const plain = [...text.replace(/\s+/g, ' ').trim()]
+  return plain.length <= max ? plain.join('') : `${plain.slice(0, max - 3).join('').trimEnd()}...`
 }
 
 export function questionLink(siteUrl: string, questionId: string): string {
@@ -97,9 +98,14 @@ export function replyCandidates(alerts: readonly SentAlert[], ref: string | null
     .map((a) => a.questionId)
 }
 
-// Words Twilio keeps for opting out of texts and for help (it answers them itself): never
-// an answer, and never answered.
-const KEYWORDS = new Set(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'START', 'UNSTOP', 'YES', 'HELP', 'INFO', 'OPTOUT', 'REVOKE'])
+// Words Twilio keeps for opting out of texts, back in, and for help (it answers them itself):
+// never an answer, and never answered. Yes is left out: it is a real answer to a learner.
+const KEYWORDS = new Set(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'START', 'UNSTOP', 'HELP', 'INFO', 'OPTOUT', 'REVOKE'])
+
+// A step's document id: step-1 to step-N (src/skillDocuments.ts).
+export function isStepId(stepId: string): boolean {
+  return /^step-[1-9]\d{0,2}$/.test(stepId)
+}
 
 export function isKeyword(body: string): boolean {
   return KEYWORDS.has(body.trim().replace(/[.!]+$/, '').toUpperCase())
@@ -108,7 +114,6 @@ export function isKeyword(body: string): boolean {
 // What the expert's reply gets back, by text.
 export const REPLY_WORDS = {
   sent: 'Thanks, your answer was sent to the learner.',
-  unknownNumber: 'This number is not an expert on Surtrix.',
   empty: 'Write your answer in the text.',
   tooLong: `Keep your answer under ${REPLY_MAX_LENGTH} characters.`,
   nothingOpen: 'There is no open question to answer. Open Surtrix to see the questions.',

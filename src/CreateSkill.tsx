@@ -407,7 +407,8 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
     setSaveError(null)
     try {
       // The number first: it is the expert's, not the skill's, and a refused one stops here.
-      if (expert && textsTo !== null && savedPhone.current !== null && textsTo.trim() !== savedPhone.current) {
+      // Before the saved number has loaded, a typed one is saved; an empty box then changes nothing.
+      if (expert && textsTo !== null && textsTo.trim() !== (savedPhone.current ?? '')) {
         await saveExpertPhone(expert.userId, textsTo)
         savedPhone.current = textsTo.trim()
       }

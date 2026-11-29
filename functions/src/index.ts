@@ -54,6 +54,6 @@ export const textReply = onRequest({ region: REGION, secrets: [TWILIO_AUTH_TOKEN
     },
   )
   if (reply.status !== 200) logger.warn('Refused a reply webhook request without a valid Twilio signature')
-  else logger.info('Reply by text', { messageSid: String(params.MessageSid ?? ''), answered: reply.body.includes('<Message>') })
+  else logger.info('Reply by text', { messageSid: String(params.MessageSid ?? ''), textedBack: reply.body.includes('<Message>') })
   res.status(reply.status).type(reply.status === 200 ? 'text/xml' : 'text/plain').send(reply.body)
 })

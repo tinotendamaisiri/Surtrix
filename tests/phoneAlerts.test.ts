@@ -4,6 +4,7 @@ import {
   alertText,
   isActive,
   isKeyword,
+  isStepId,
   MOST_TEXTS_A_DAY,
   nextCount,
   normalizePhone,
@@ -79,7 +80,17 @@ describe('phone alert rules (#129)', () => {
 
   test("Twilio's opt out and help words are never an answer", () => {
     for (const word of ['STOP', 'stop', ' Stop. ', 'HELP', 'unsubscribe', 'START']) expect(isKeyword(word), word).toBe(true)
-    for (const words of ['Stop the power first.', 'Help them move the LED.', 'yes, row 10']) expect(isKeyword(words), words).toBe(false)
+    for (const words of ['Stop the power first.', 'Help them move the LED.', 'yes, row 10', 'Yes', 'YES.']) expect(isKeyword(words), words).toBe(false)
+  })
+
+  test('only a real step id is used', () => {
+    for (const id of ['step-1', 'step-40']) expect(isStepId(id), id).toBe(true)
+    for (const id of ['step-0', 'step-1/answers/x', 'steps', '../step-1', 'step-1a', '']) expect(isStepId(id), id).toBe(false)
+  })
+
+  test('a long text is cut by whole characters, never through an emoji', () => {
+    const words = alertText({ skillTitle: 'Solder ' + '\u{1F525}'.repeat(60), stepNumber: 1, stepTitle: 'T', question: 'Q' }, 'K7P2', 'https://surtrix.com/#expert/q/x')
+    expect(words).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/)
   })
 
   test('a reply answers the question its reference names, else the newest of the last day', () => {

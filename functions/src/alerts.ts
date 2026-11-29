@@ -6,6 +6,7 @@ import {
   alertText,
   isActive,
   isKeyword,
+  isStepId,
   MOST_TEXTS_A_LEARNER_A_DAY,
   nextCount,
   normalizePhone,
@@ -59,8 +60,10 @@ export async function alertForQuestion(
   // and only for a skill and step that exist and that this learner can open.
   const skillId = text(question.skillId)
   const learnerId = text(question.learnerId)
-  const skill = skillId ? await db.doc(`skills/${skillId}`).get() : null
-  const step = skill?.exists ? await db.doc(`skills/${skillId}/steps/${text(question.stepId)}`).get() : null
+  const stepId = text(question.stepId)
+  // Only a real step id, so a made up path can never point the text or an answer elsewhere.
+  const skill = skillId && !skillId.includes('/') && isStepId(stepId) ? await db.doc(`skills/${skillId}`).get() : null
+  const step = skill?.exists ? await db.doc(`skills/${skillId}/steps/${stepId}`).get() : null
   const readable = skillId === DEMO_SKILL_ID || skill?.get('published') === true || (learnerId !== '' && skill?.get('creatorId') === learnerId)
   if (!skill?.exists || !step?.exists || !readable) return 'no-skill'
   const expertId = await skillExpert(db, skillId, text(skill.get('creatorId')), text(settings.get('demoExpertId')))
@@ -127,12 +130,15 @@ export async function answerByText(db: Firestore, message: { from: string; body:
   const expertName = text((await db.doc(`experts/${expertId}`).get()).get('name')).trim()
   if (!expertName) return null
 
-  const { ref, text: answer } = parseReply(message.body)
-  if (!answer) return REPLY_WORDS.empty
-  if (answer.length > REPLY_MAX_LENGTH) return REPLY_WORDS.tooLong
-
   const sent = await db.collection('alerts').where('expertId', '==', expertId).where('status', '==', 'sent').get()
   const alerts: SentAlert[] = sent.docs.map((d) => ({ questionId: d.id, ref: text(d.get('ref')), sentAtMs: millis(d.get('sentAt')) ?? 0 }))
+  const parsed = parseReply(message.body)
+  // A reference no text carried ("#step 3 is wrong") is part of the answer, not a reference.
+  const known = parsed.ref !== null && alerts.some((a) => a.ref === parsed.ref)
+  const ref = known ? parsed.ref : null
+  const answer = known ? parsed.text : message.body.trim()
+  if (!answer) return REPLY_WORDS.empty
+  if (answer.length > REPLY_MAX_LENGTH) return REPLY_WORDS.tooLong
   let candidates = replyCandidates(alerts, ref, nowMs)
   if (!ref) {
     // With no reference, only one open question may take the reply: with several, the
@@ -150,6 +156,7 @@ export async function answerByText(db: Firestore, message: { from: string; body:
       if (!question.exists || question.get('status') !== 'open') return 'closed' as const
       const skillId = text(question.get('skillId'))
       const stepId = text(question.get('stepId'))
+      if (!skillId || skillId.includes('/') || !isStepId(stepId)) return 'closed' as const
       tx.update(questionRef, {
         status: 'answered',
         reply: { text: answer, expertId, expertName, answeredAt: FieldValue.serverTimestamp() },

@@ -58,7 +58,7 @@ export default function Screen() {
     case 'capture-test':
       return <CaptureTest />
     case 'expert':
-      return <ExpertDashboard />
+      return <ExpertDashboard questionId={address.questionId} />
     case 'coach':
       // Every skill, the demo skill too, is loaded from Firestore. A new key per skill, so
       // another skill starts at its own step 1.

@@ -25,6 +25,13 @@ test('#capture-test opens the capture test page', () => {
   expect(screenFromHash('#capture-test')).toEqual({ screen: 'capture-test' })
 })
 
+test("a phone alert's link opens the dashboard on its question (#129), and a broken one does not crash", () => {
+  expect(screenFromHash('#expert/q/q-1')).toEqual({ screen: 'expert', questionId: 'q-1' })
+  expect(screenFromHash('#expert/q/q%201')).toEqual({ screen: 'expert', questionId: 'q 1' })
+  expect(screenFromHash('#expert/q/%E0%A4%A')).toEqual({ screen: 'expert', questionId: '%E0%A4%A' })
+  expect(screenFromHash('#expert/q/')).toEqual({ screen: 'home' })
+})
+
 test('#expert opens the expert dashboard', () => {
   expect(screenFromHash('#expert')).toEqual({ screen: 'expert' })
   expect(screenFromHash('#experts')).toEqual({ screen: 'home' })

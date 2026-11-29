@@ -209,6 +209,7 @@ function entryClass(entry: ChatEntry): string {
     case 'reply':
     case 'reply-failed':
     case 'bench':
+    case 'to-expert':
       return 'ws-msg ws-msg-ai'
     default:
       return 'ws-chat-note'
@@ -293,6 +294,13 @@ function Entry({ entry, ...props }: { entry: ChatEntry } & EntryProps) {
             <i className="ws-dot" aria-hidden="true" />
             {sourceLabel[InferenceSource.ON_DEVICE]}
           </p>
+          <p>{entry.text}</p>
+        </>
+      )
+    case 'to-expert':
+      return (
+        <>
+          <p className="ws-mono ws-msg-label">SURTRIX AI COACH</p>
           <p>{entry.text}</p>
         </>
       )

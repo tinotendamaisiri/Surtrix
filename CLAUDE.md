@@ -1,5 +1,11 @@
 # CLAUDE.md
 
+## One project per session
+- This session works on Surtrix only: the tinotendamaisiri/Surtrix repo and the Surtrix folders on my Desktop.
+- Never read, edit, run, commit, merge, deploy, close issues or open PRs for any other project, including Cosynced (its repos, worktrees, branches, issues, RELEASE-QUEUE.md, CLAUDE.md or Desktop folders).
+- Never touch work another terminal or session started: its branches, worktrees, dev servers, emulators, processes or browser tabs. Leave anything you did not create yourself, and say so.
+- If I paste or ask something about another project, stop and tell me it belongs in that project's own session. Do not do it here.
+
 Guidance for Claude Code (and people) working in this repository. See README.md to run it.
 
 Surtrix is Tinotenda Maisiri's entry for the Google #BuildHybridAI 2026 hackathon
@@ -84,11 +90,23 @@ internals.
   write a question to Firestore with the frame, step and question. Expert dashboard
   (Google sign in) lists open questions; the expert replies; the answer is saved to
   the skill.
+* Telling experts (#134, #135): the dashboard shows a new question at once, with a count in
+  the tab title, a sound and a browser notification. When the skill's expert has not been on
+  the dashboard for 2 minutes, a Cloud Function (`functions/`, Node 22, us-central1) emails
+  them through the Firebase Trigger Email extension with Gmail SMTP, behind the switch
+  `settings/emailAlerts`; the app password is the extension's secret only. Functions and the
+  extension are set up by hand from the owner's login, never by the GitHub workflows.
+* WhatsApp alerts through Twilio (#129) are kept switched off and not deployed, for a future
+  phone option (`functions/src/phoneFunctions.ts`, `settings/phoneAlerts`). US texts were
+  dropped because carrier registration could not be approved before the deadline. Twilio and
+  email are messaging, not AI: all AI still goes through `firebase/ai`.
 * Offline: on-device Nano gets saved expert answers for the current step and picks
   the one that applies.
 * Firestore: `skills`, `skills/{id}/steps`, `questions`,
-  `skills/{id}/steps/{stepId}/answers` (saved expert answers) and `experts`. The
-  shapes are in the Contracts section of the build plan.
+  `skills/{id}/steps/{stepId}/answers` (saved expert answers) and `experts`, plus for
+  alerts `settings`, `expertPresence`, `mail`, `emailAlerts`, `emailCounts`,
+  `learnerEmailCounts`, and for the switched off phone option `expertPhones`, `alerts`,
+  `alertCounts` and `learnerAlertCounts`. The shapes are in the Contracts section of the build plan.
 
 ## Brand
 

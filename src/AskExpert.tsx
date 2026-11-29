@@ -30,8 +30,9 @@ type Props = {
   sendBlocked?: string | null
 }
 
-// What the open panel holds. id tells one opened question from the next.
-type Draft = { id: number; frame: string | null; question: string; judgeSaid: string | null }
+// What the open panel holds. id tells one opened question from the next. byLearner: opened by
+// the learner's own press (the question box then takes the cursor, #139).
+type Draft = { id: number; frame: string | null; question: string; judgeSaid: string | null; byLearner?: boolean }
 
 let lastDraftId = 0
 function newDraftId(): number {
@@ -105,7 +106,7 @@ export default function AskExpert({
         setDraft({ ...draft, question: askRequest.question })
       }
     } else if (askRequest) {
-      setDraft({ id: newDraftId(), frame: askRequest.frame, question: askRequest.question, judgeSaid: null })
+      setDraft({ id: newDraftId(), frame: askRequest.frame, question: askRequest.question, judgeSaid: null, byLearner: true })
       setError(null)
       setLateError(false)
     }
@@ -115,6 +116,20 @@ export default function AskExpert({
   useEffect(() => {
     draftIdRef.current = draftId
   }, [draftId])
+
+  // A panel that opens, or is asked for again, comes into view (#139): in a narrow window the chat sits low on the page,
+  // and the panel opened below the screen, so pressing Ask an Expert seemed to do nothing.
+  const panelRef = useRef<HTMLDivElement>(null)
+  const questionRef = useRef<HTMLTextAreaElement>(null)
+  const openedByLearner = draft?.byLearner === true
+  useEffect(() => {
+    if (draftId === null) return
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    panelRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' })
+    if (openedByLearner) questionRef.current?.focus({ preventScroll: true })
+    // Only a newly opened panel, or a new press of Ask an Expert, moves the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftId, seenRequest])
 
   const open = draft !== null
   // Reported after render, so the coach knows before it would ask by itself (#69).
@@ -160,7 +175,7 @@ export default function AskExpert({
   return (
     <section className="ask-expert">
       {open && (
-        <div className="ask-panel">
+        <div className="ask-panel" ref={panelRef}>
           <h2>Ask an Expert</h2>
           {draft.judgeSaid !== null && <p className="muted">The check was not sure: {draft.judgeSaid}</p>}
           {draft.frame ? (
@@ -179,6 +194,7 @@ export default function AskExpert({
           <label className="question">
             Your question
             <textarea
+              ref={questionRef}
               rows={3}
               maxLength={QUESTION_MAX_LENGTH}
               value={draft.question}

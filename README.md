@@ -192,6 +192,50 @@ In the coach the device watches and the cloud judges: Gemini Nano checks camera
 frames on device (which of the step's parts are visible, is the LED lit), and the
 cloud model checks the wiring when a step is marked done.
 
+## Telling experts about a new question
+
+On the expert dashboard a new question shows at once. When the skill's expert has not been
+on the dashboard for 2 minutes, a Cloud Function (`emailExpert`, in `functions/src`) emails
+them at their Google sign in address: the bench photo, the skill, the step, the question and
+an "Answer this question" link that opens the question on `#expert`. At most one email per
+question, 3 a day per learner and 20 a day per expert.
+
+The email goes through the Firebase Trigger Email extension (Gmail SMTP): the function writes
+`mail/{questionId}` and the extension sends it. The Gmail app password is the extension's
+Secret Manager secret, set in the Firebase console, never in the repo. Firestore holds the
+switch (`settings/emailAlerts`, with `on` and `demoExpertId`, the expert who answers for the
+demo skill), the dashboard mark (`expertPresence/{userId}`), and the emails queued and
+counted (`mail`, `emailAlerts`, `emailCounts`, `learnerEmailCounts`, server only). The
+expert's address is read from Firebase Auth by the server. Each mail document gets
+`expireAt` a day ahead, and a Firestore TTL policy on `mail.expireAt` deletes it then.
+Firebase Extensions shut down on March 31, 2027
+(https://extensions.dev/extensions/firebase/firestore-send-email); the same SMTP account can
+then send from the function itself.
+
+Setting it up once, as the owner account:
+
+1. A personal Gmail account for the alerts, with 2-Step Verification on, and an app password
+   from https://myaccount.google.com/apppasswords.
+2. Firebase console, Extensions, "Trigger Email from Firestore": database `(default)` in
+   `nam5`, Username & Password, SMTP connection URI
+   `smtps://ADDRESS@gmail.com@smtp.gmail.com:465`, the app password as the SMTP password,
+   collection `mail`, default FROM `Surtrix <ADDRESS@gmail.com>`, Firestore TTL type Never
+   (the function sets `expireAt` itself), location `us-central1`.
+3. The TTL policy that deletes mail documents a day later:
+   `gcloud firestore fields ttls update expireAt --collection-group=mail --enable-ttl
+   --project surtrix-50d22`.
+4. `npx firebase deploy --only functions --project surtrix-50d22`. The pushes to `staging`
+   and `main` deploy Hosting and the rules only, never functions.
+5. Turn on `settings/emailAlerts` in the Firebase console.
+
+The WhatsApp option through Twilio (#129) is kept in `functions/src/phoneFunctions.ts`,
+switched off and not deployed: `index.ts` does not export it. To bring it back, export
+`textExpert` and `textReply` from `index.ts`, set the secrets `TWILIO_ACCOUNT_SID` and
+`TWILIO_AUTH_TOKEN`, point the WhatsApp sandbox's "When a message comes in" at
+`https://us-central1-surtrix-50d22.cloudfunctions.net/textReply`, and turn on
+`settings/phoneAlerts`. Each expert then joins the sandbox and sends `Surtrix` to it to start
+its 24 hour window.
+
 ## The Firebase web key
 
 `src/firebase-config.ts` contains the Firebase web API key. It is public by design:

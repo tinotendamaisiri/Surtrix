@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { learnersHelped, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine } from '../src/expertDashboard.ts'
+import { learnersHelped, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine, dashboardTitle, newQuestions, notificationText } from '../src/expertDashboard.ts'
 import { photoUrlOf, savedAnswerFromDocument } from '../src/savedAnswerPick.ts'
 const skill = (id: string, published: boolean) => ({ id, published })
 const skills = [skill('a', true), skill('b', false), skill('c', true)]
@@ -50,5 +50,31 @@ describe('answer photos for learners', () => {
     const answer = savedAnswerFromDocument('q1', { question: 'Which row?', answer: 'Row 10.', expertName: 'Tino', photo: 'not bytes' })
     expect(answer).not.toHaveProperty('photoUrl')
     expect(photoUrlOf(undefined)).toBeUndefined()
+  })
+})
+
+describe('new question alerts on the dashboard (#134)', () => {
+  test('the tab title counts the open questions', () => {
+    expect(dashboardTitle(0)).toBe('Surtrix expert')
+    expect(dashboardTitle(3)).toBe('(3) Surtrix expert')
+  })
+
+  test('questions already waiting when the page opens are not new; later ones are, once each', () => {
+    const q = (id: string) => ({ id })
+    expect(newQuestions(null, [q('a'), q('b')])).toEqual([])
+    expect(newQuestions(new Set(['a', 'b']), [q('a'), q('b'), q('c')])).toEqual([q('c')])
+    expect(newQuestions(new Set(['a', 'b', 'c']), [q('b'), q('c')])).toEqual([])
+    expect(newQuestions(new Set(['b']), [q('d'), q('b'), q('e')])).toEqual([q('d'), q('e')])
+  })
+
+  test("the notification shows the learner's question without their request phrase (#141)", () => {
+    expect(notificationText({ skillTitle: 'Light an LED', stepNumber: 1, question: 'ask the expert if I can use pliers' }).body).toBe('Can I use pliers?')
+  })
+
+  test('the notification names the skill and step, and shows the question', () => {
+    expect(notificationText({ skillTitle: 'Light an LED', stepNumber: 2, question: 'Is the resistor in the right row?' })).toEqual({
+      title: 'New question: Light an LED, step 2',
+      body: 'Is the resistor in the right row?',
+    })
   })
 })

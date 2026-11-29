@@ -12,7 +12,8 @@ export type ScreenAddress =
   | { screen: 'edit-skill'; skillId: string }
   | { screen: 'coach'; skillId: string }
   | { screen: 'capture-test' }
-  | { screen: 'expert' }
+  // questionId: opened from a phone alert's link (#129), scrolled to that question.
+  | { screen: 'expert'; questionId?: string }
 
 export function screenFromHash(hash: string): ScreenAddress {
   if (hash === '#new-skill') return { screen: 'new-skill' }
@@ -23,9 +24,25 @@ export function screenFromHash(hash: string): ScreenAddress {
   if (hash === HOW_IT_WORKS_HASH) return { screen: 'home', section: 'how' }
   const coach = /^#coach\/([^/]+)$/.exec(hash)
   if (coach) return { screen: 'coach', skillId: coach[1] }
+  const asked = /^#expert\/q\/([^/]+)$/.exec(hash)
+  if (asked) return { screen: 'expert', questionId: decoded(asked[1]) }
   const editing = /^#edit-skill\/([^/]+)$/.exec(hash)
   if (editing) return { screen: 'edit-skill', skillId: editing[1] }
   return { screen: 'home' }
+}
+
+// A part of the address as written, when it is not valid percent encoding.
+function decoded(part: string): string {
+  try {
+    return decodeURIComponent(part)
+  } catch {
+    return part
+  }
+}
+
+// The dashboard opened on one question (#129, #134).
+export function expertQuestionHash(questionId: string): string {
+  return `#expert/q/${encodeURIComponent(questionId)}`
 }
 
 export function coachHash(skillId: string): string {

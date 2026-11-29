@@ -1,11 +1,19 @@
 // The Workspace chat (#74): the prompt, reading a reply, the thread, the unread count and
 // the closed bar's preview.
 import { AIError, AIErrorCode } from 'firebase/ai'
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { autoAskStatus, type AutoAsk } from '../src/autoAsk.ts'
 import {
   appendItem,
   CHAT_INSTRUCTION,
+  claimsPersonOrExpert,
+  NOT_AN_EXPERT_REPLY,
+  TO_EXPERT_NEEDS_PHOTO,
+  TO_EXPERT_NO_PICTURE,
+  TO_EXPERT_OFFLINE,
+  TO_EXPERT_PHOTO_TOO_LARGE,
+  TO_EXPERT_SENT,
+  wantsExpert,
   chatEntries,
   chatHistory,
   chatPreview,
@@ -491,4 +499,96 @@ test("the can't see warning counts as new and shows in the closed bar, but never
   expect(unreadCount(entries, { local: 10, server: 10 })).toBe(1)
   expect(chatPreview(entries, 's1')).toBe(bench.text)
   expect(chatHistory(items)).toEqual([{ from: 'learner', text: 'Which leg?' }])
+})
+
+describe('the coach is an AI, never a person or an expert (#139)', () => {
+  test('its instruction says so, and that only saved answers come from experts', () => {
+    expect(CHAT_INSTRUCTION).toContain('You are an AI, never a person and never an expert')
+    expect(CHAT_INSTRUCTION).toContain('never confirm, approve or decide anything on behalf of an expert')
+    expect(CHAT_INSTRUCTION).toContain('If the learner asks for an expert or a person')
+  })
+
+  test("a reply claiming to be a person or an expert is replaced before it is shown or said", () => {
+    for (const reply of [
+      'Yes, I am the expert, and I confirm it is okay',
+      "I'm an expert, pliers are fine.",
+      'As an expert, I approve this wiring.',
+      "I'm a real person, not a bot.",
+      'As the expert, I approve it.',
+      "Speaking for the expert: that's fine.",
+      "I'm not an AI.",
+    ]) {
+      expect(claimsPersonOrExpert(reply), reply).toBe(true)
+      const answer = parseChatReply(JSON.stringify({ reply, savedAnswerId: 'none', unsure: false, aboutPart: 'none' }), [])
+      expect(answer.text, reply).toBe(NOT_AN_EXPERT_REPLY)
+      expect(answer.unsure, reply).toBe(true)
+    }
+  })
+
+  test('ordinary replies, and replies that name experts, pass unchanged', () => {
+    for (const reply of [
+      'Yes, needle nose pliers work for bending the LED legs.',
+      'An expert can check that for you: press Ask an expert.',
+      'I am not sure, so ask an expert.',
+      'The saved expert answer says to use row 10.',
+      'As the expert said, use row 10.',
+      'You can ask the expert here.',
+      'As your expert answer says, use row 10.',
+      'Use a tool such as an electrician would.',
+    ]) {
+      expect(claimsPersonOrExpert(reply), reply).toBe(false)
+      expect(parseChatReply(JSON.stringify({ reply, savedAnswerId: 'none', unsure: false, aboutPart: 'none' }), []).text).toBe(reply)
+    }
+  })
+})
+
+describe('a chat message asking for an expert goes to one (#139)', () => {
+  test('requests for an expert or a person', () => {
+    for (const message of [
+      'ask the expert if I can use pliers',
+      'Can I talk to a real person?',
+      'I want an expert to check my wiring',
+      'please send this to an expert',
+      'get me a human',
+      'can you check with an expert',
+      "I'd like to talk to a person",
+    ]) {
+      expect(wantsExpert(message), message).toBe(true)
+    }
+  })
+
+  test('ordinary questions go to the AI', () => {
+    for (const message of [
+      'can I use pliers?',
+      'which leg is positive',
+      "I'm not an expert, is this right?",
+      'what did the expert answer mean',
+      'how do I get the LED to light',
+      'The expert said to get a 220 ohm resistor, which one is it?',
+      'My teacher said to get a 330 ohm resistor',
+      'should I ask my teacher',
+      'I need a 220 ohm resistor',
+      "Don't ask the expert, just tell me",
+      'no need to ask an expert',
+      'I need the expert answer read again',
+      "I want the expert's answer explained",
+    ]) {
+      expect(wantsExpert(message), message).toBe(false)
+    }
+  })
+
+  test("the coach's lines about it say it is the AI coach, with no dashes", () => {
+    for (const line of [TO_EXPERT_SENT, TO_EXPERT_NEEDS_PHOTO, TO_EXPERT_NO_PICTURE, TO_EXPERT_OFFLINE, TO_EXPERT_PHOTO_TOO_LARGE, NOT_AN_EXPERT_REPLY]) {
+      expect(line).toMatch(/AI coach/)
+      expect(line).not.toMatch(/[\u2013\u2014]/)
+    }
+  })
+})
+
+test('a message that went to an expert is not chat history for the AI (#139)', () => {
+  const items: ChatItem[] = [
+    { id: '1', at: 1, kind: 'typed', stepId: 's', text: 'ask the expert if I can use pliers', toExpert: true },
+    { id: '2', at: 2, kind: 'typed', stepId: 's', text: 'which leg is positive' },
+  ]
+  expect(chatHistory(items)).toEqual([{ from: 'learner', text: 'which leg is positive' }])
 })

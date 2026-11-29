@@ -1,5 +1,11 @@
 # CLAUDE.md
 
+## One project per session
+- This session works on Surtrix only: the tinotendamaisiri/Surtrix repo and the Surtrix folders on my Desktop.
+- Never read, edit, run, commit, merge, deploy, close issues or open PRs for any other project, including Cosynced (its repos, worktrees, branches, issues, RELEASE-QUEUE.md, CLAUDE.md or Desktop folders).
+- Never touch work another terminal or session started: its branches, worktrees, dev servers, emulators, processes or browser tabs. Leave anything you did not create yourself, and say so.
+- If I paste or ask something about another project, stop and tell me it belongs in that project's own session. Do not do it here.
+
 Guidance for Claude Code (and people) working in this repository. See README.md to run it.
 
 Surtrix is Tinotenda Maisiri's entry for the Google #BuildHybridAI 2026 hackathon

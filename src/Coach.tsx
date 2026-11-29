@@ -26,6 +26,8 @@ import {
   seenNow,
   TO_EXPERT_FAILED,
   TO_EXPERT_NEEDS_PHOTO,
+  TO_EXPERT_NO_PICTURE,
+  TO_EXPERT_OFFLINE,
   TO_EXPERT_SENT,
   uncountChatMessage,
   unreadCount,
@@ -589,32 +591,47 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   }, [answering, voiceChecking, step.id, progress.finished, chatSent, listening.state])
 
   // A chat message asking for an expert (#139): sent through Ask an Expert with the current
-  // photo, as the panel sends it, so the expert's answer comes back marked as theirs. With the
-  // camera off the panel opens with the message filled in, since an expert needs a photo.
+  // photo, as the panel sends it, so the expert's answer comes back marked as theirs. With no
+  // picture the panel opens with the message filled in, since an expert needs a photo. The
+  // coach says it went only once the server has it.
+  const sendingToExpertRef = useRef(false)
   async function sendToExpert(message: string, spoken: boolean) {
+    if (sendingToExpertRef.current) return
     const s = step
-    setChatItems((items) => appendItem(items, { id: newChatId(), at: Date.now(), kind: 'typed', stepId: s.id, text: message, spoken }))
+    setChatItems((items) => appendItem(items, { id: newChatId(), at: Date.now(), kind: 'typed', stepId: s.id, text: message, spoken, toExpert: true }))
     const say = (text: string) =>
       setChatItems((items) => appendItem(items, { id: newChatId(), at: Date.now(), kind: 'to-expert', stepId: s.id, text }))
     if (manualSendBlocked(autoChoice, stepQuestions)) return say(`${MANUAL_SEND_BLOCKED} Their answer will show here.`)
     const question = message.slice(0, QUESTION_MAX_LENGTH)
     const frame = cameraOn ? grabFrameBase64(videoRef.current) : null
     if (!frame) {
-      say(TO_EXPERT_NEEDS_PHOTO)
+      say(cameraOn ? TO_EXPERT_NO_PICTURE : TO_EXPERT_NEEDS_PHOTO)
       askAnExpert(question)
       return
     }
+    sendingToExpertRef.current = true
     try {
-      await askExpert({
+      const { saved } = await askExpert({
         step: { skillId: skill.id, skillTitle: skill.title, stepId: s.id, stepNumber: progress.stepIndex + 1, stepTitle: s.title, stepInstruction: s.instruction },
         question,
         frameBase64: frame,
         judgeSaid: null,
       })
-      say(TO_EXPERT_SENT)
+      // As the panel does: up to 8 s for the server; offline it goes once the network is back.
+      const inTime = await Promise.race([saved.then(() => true), new Promise<false>((resolve) => setTimeout(() => resolve(false), 8000))])
+      if (inTime) say(TO_EXPERT_SENT)
+      else {
+        say(TO_EXPERT_OFFLINE)
+        saved.catch((e: unknown) => {
+          console.error('Could not send the question to an expert', e)
+          say(TO_EXPERT_FAILED)
+        })
+      }
     } catch (e) {
       console.error('Could not send the question to an expert', e)
       say(TO_EXPERT_FAILED)
+    } finally {
+      sendingToExpertRef.current = false
     }
   }
 

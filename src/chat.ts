@@ -270,11 +270,13 @@ export class ChatReplyError extends Error {
 }
 
 // A reply that claims the AI is a person or an expert, or speaks for one (#139): "I am the
-// expert", "as an expert, I confirm", "I'm a real person", "on the expert's behalf".
+// expert", "as an expert, I confirm", "as the expert, I approve", "I'm a real person", "speaking
+// for the expert", "I'm not an AI". Quoting a saved answer ("As the expert said") is not one.
 const CLAIMS = [
   /\bI\s*(?:am|'m|’m)\s+(?:an?\s+|the\s+|your\s+)?(?:real\s+|human\s+|qualified\s+|certified\s+|live\s+)?(?:expert|human|person|technician|electrician|engineer|instructor|teacher)\b/i,
-  /\bas\s+(?:an?|the|your)\s+(?:real\s+|human\s+)?(?:expert|human|person|technician|electrician)\b/i,
-  /\b(?:on\s+(?:the|an|your)\s+expert'?s?\s+behalf|speaking\s+for\s+(?:the|an)\s+expert|the\s+expert\s+here)\b/i,
+  /\bas\s+(?:an?|your)\s+(?:real\s+|human\s+)?(?:expert|human|person|technician|electrician)\b/i,
+  /\bas\s+the\s+expert\s*,\s*(?:I|we)\b/i,
+  /\b(?:on\s+(?:the|an|your)\s+expert'?s?\s+behalf|speaking\s+for\s+(?:the|an)\s+expert)\b/i,
   /\bI\s*(?:am|'m|’m)\s+not\s+an?\s+AI\b/i,
 ]
 
@@ -287,19 +289,26 @@ export const NOT_AN_EXPERT_REPLY =
   "I'm Surtrix's AI coach, not an expert or a person, so I can't confirm that for one. Press Ask an expert and a real expert will answer here."
 
 // A learner's message asking for an expert or a person (#139): it goes to an expert through
-// Ask an Expert instead of the AI. "Ask the expert if I can use pliers", "can I talk to a real
-// person", "I want an expert to check my wiring".
-const ASKING = /\b(?:ask|asking|send|forward|pass|get|talk|speak|connect|contact|need|want|call|check\s+with|let)\b/i
-const SOMEONE = /\b(?:experts?|human|real\s+person|a\s+person|someone\s+real|technician|instructor|teacher|mentor)\b/i
+// Ask an Expert instead of the AI. The request word comes right before who is asked ("ask the
+// expert if I can use pliers", "can I talk to a real person", "I want an expert to check my
+// wiring"), so a message that only mentions one ("the expert said to get a 330 ohm resistor",
+// "should I ask my teacher") still goes to the AI.
+const WHO = '(?:an?\\s+|the\\s+|your\\s+|my\\s+)?(?:real\\s+|human\\s+|live\\s+)?(?:experts?|human|person|technician)\\b'
+const REQUESTS = [
+  new RegExp(`\\b(?:ask|send\\s+(?:this|it|that|my\\s+question)\\s+to|forward\\s+(?:this|it)\\s+to|pass\\s+(?:this|it)\\s+to|check\\s+with|talk\\s+(?:to|with)|speak\\s+(?:to|with)|connect\\s+me\\s+(?:to|with)|contact|call|get\\s+me)\\s+${WHO}`, 'i'),
+  new RegExp(`\\b(?:I|we)\\s*(?:want|need|would\\s+like|'d\\s+like)\\s+(?:to\\s+(?:ask|talk\\s+to|speak\\s+(?:to|with))\\s+)?${WHO}`, 'i'),
+]
 
 export function wantsExpert(message: string): boolean {
-  return ASKING.test(message) && SOMEONE.test(message)
+  return REQUESTS.some((request) => request.test(message))
 }
 
 // The coach's lines when it passes a message to an expert (#139). It says it is the AI coach.
 export const TO_EXPERT_SENT = "I'm the AI coach, so I sent your question to a real expert with a photo of your bench. Their answer will show here."
 export const TO_EXPERT_NEEDS_PHOTO = "I'm the AI coach. A real expert needs to see your bench: start the camera, press Take photo, then Send."
 export const TO_EXPERT_FAILED = 'Could not send your question to an expert. Press Ask an Expert to try again.'
+export const TO_EXPERT_NO_PICTURE = "I'm the AI coach. The camera has no picture yet: press Take photo, then Send, and a real expert will answer here."
+export const TO_EXPERT_OFFLINE = "I'm the AI coach. Your question will go to a real expert as soon as you are back online. Their answer will show here."
 
 // The model's reply, checked. A saved answer id that is not one of this step's answers is
 // dropped, so only a real saved answer is ever shown as from an expert; a part that is not
@@ -328,7 +337,8 @@ export type FailReason = 'limited' | 'unanswered' | 'error'
 export type ChatItem = { id: string; at: number } & (
   // spoken: said while listening (#80). command: a spoken "done", which finished the step and
   // is not a question.
-  | { kind: 'typed'; stepId: string; text: string; spoken?: boolean; command?: boolean }
+  // toExpert: passed to an expert instead of the AI (#139), so it is not chat history for the AI.
+  | { kind: 'typed'; stepId: string; text: string; spoken?: boolean; command?: boolean; toExpert?: boolean }
   | { kind: 'thinking'; stepId: string }
   // question: the learner's message it answers, for Ask an expert.
   // partWarning (#95): the step part asked about was not seen in the latest reading.
@@ -376,7 +386,7 @@ export function dropPassingAuto(items: ChatItem[], id: string | null): ChatItem[
 export function chatHistory(items: ChatItem[]): ChatTurn[] {
   const turns: ChatTurn[] = []
   for (const i of items) {
-    if (i.kind === 'typed' && !i.command) turns.push({ from: 'learner', text: i.text })
+    if (i.kind === 'typed' && !i.command && !i.toExpert) turns.push({ from: 'learner', text: i.text })
     else if (i.kind === 'reply') {
       const said = [i.answer.text, i.answer.savedAnswer?.answer].filter(Boolean).join(' ')
       turns.push({ from: 'ai', text: said })

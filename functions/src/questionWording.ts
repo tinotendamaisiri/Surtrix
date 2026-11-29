@@ -12,9 +12,11 @@ const REQUEST =
 
 // "if I can use pliers" becomes "Can I use pliers": the helping word goes first. Only helping
 // words that can lead a question as they are; "need to" becomes "do ... need to".
-const SUBJECT = "(I|we|you|it|this|that|they|he|she|(?:the|my|this|that)(?:\\s+[\\w-]+){1,3}?)"
+// A subject of up to four words, never one that holds its own clause ("the resistor that is in
+// row 5"): those show as typed.
+const SUBJECT = "(I|we|you|it|this|that|they|he|she|(?:the|my|this|that)(?:\\s+(?!(?:that|which|who|whose)\\b)[\\w-]+){1,3}?)"
 const IF_HELPER = new RegExp(`^(?:if|whether)\\s+${SUBJECT}\\s+(can|could|should|may|might|must|will|would|am|is|are|was|were)\\s+(.+)$`, 'i')
-const IF_NEED = new RegExp(`^(?:if|whether)\\s+${SUBJECT}\\s+(?:need|needs)\\s+to\\s+(.+)$`, 'i')
+const IF_NEED = new RegExp(`^(?:if|whether)\\s+${SUBJECT}\\s+(need|needs)\\s+to\\s+(.+)$`, 'i')
 
 function subjectOf(who: string): string {
   return /^I$/i.test(who) ? 'I' : who
@@ -28,7 +30,7 @@ function sentence(text: string, mark = '?'): string {
 }
 
 // Words that start a question, so a reworded one ends with "?"; anything else keeps its own end.
-const QUESTION_START = /^(?:is|are|am|was|were|can|could|should|would|will|may|might|must|do|does|did|has|have|what|which|where|when|why|how|who)\b/i
+const QUESTION_START = /^(?:is|are|am|was|were|can|could|should|would|will|may|might|must|do|does|did|has|have|what|which|where|when|why|how|who)\b(?!\s+not\b)/i
 
 export function shownQuestion(question: string): string {
   return reworded(question) || question
@@ -41,10 +43,11 @@ function reworded(question: string): string {
   // Only one sentence of at least two words is reworded: more ("... pliers. My LED is off.") or
   // a courtesy alone ("please", "thanks") shows as typed.
   if (rest.split(/\s+/).filter((word) => /\w/.test(word)).length < 2 || /[.!?]+\s+\S/.test(rest)) return ''
+  if (/^(?:thank\s+you|thanks|many\s+thanks|please|cheers)(?:\s+(?:so\s+much|a\s+lot|very\s+much))?[\s.!]*$/i.test(rest)) return ''
   const helper = IF_HELPER.exec(rest)
   if (helper) return sentence(`${helper[2]!.toLowerCase()} ${subjectOf(helper[1]!)} ${helper[3]}`, '?').replace(/[.!]$/, '?')
   const need = IF_NEED.exec(rest)
-  if (need) return sentence(`do ${subjectOf(need[1]!)} need to ${need[2]}`).replace(/[.!]$/, '?')
+  if (need) return sentence(`${/^needs$/i.test(need[2]!) ? 'does' : 'do'} ${subjectOf(need[1]!)} need to ${need[3]}`).replace(/[.!]$/, '?')
   // "ask an expert to check my wiring": the learner asks the expert to do something.
   const ask = /^to\s+(.+)$/i.exec(rest)
   if (ask) return sentence(`can you ${ask[1]}`).replace(/[.!]$/, '?')

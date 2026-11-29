@@ -21,6 +21,7 @@ import {
 import { dashboardTitle, learnersHelped, newQuestions, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine, type SkillsTab } from './expertDashboard.ts'
 import { askForNotifications, notificationsState, notifyNewQuestion, playChime, unlockChime, watchNotificationsState, type NotificationsState } from './newQuestionAlert.ts'
 import { shrinkPhoto } from './photo.ts'
+import { shownQuestion } from './questionWording.ts'
 import { markExpertActive } from './phoneAlerts.ts'
 import { BADGES, CARD_BADGES, type BadgeId } from './safety.ts'
 import SafetyBadges from './SafetyBadges.tsx'
@@ -589,7 +590,7 @@ function QuestionCard({ question, expert, now, stillOpen, focused, hold, onAnswe
         <p className="xd-q-step">
           {question.skillTitle} · Step {question.stepNumber}
         </p>
-        <p className="xd-q-text">“{question.question}”</p>
+        <p className="xd-q-text">“{shownQuestion(question.question)}”</p>
         {question.judgeSaid !== null && <p className="xd-muted xd-small-text">The check was not sure: {question.judgeSaid}</p>}
         {!open && stillOpen && (
           <button type="button" className="xd-btn xd-primary" onClick={() => setOpen(true)}>

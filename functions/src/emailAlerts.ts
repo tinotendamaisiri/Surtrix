@@ -5,6 +5,7 @@
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { questionLink } from './alertRules.ts'
 import { alertTarget, claimAlert } from './alerts.ts'
+import { shownQuestion } from './questionWording.ts'
 import { EMAIL_PHOTO_ID, emailHtml, emailSubject, emailText, isJpeg, MAIL_KEPT_MS, MOST_EMAIL_PHOTO_BYTES } from './emailRules.ts'
 
 export type EmailOutcome = 'off' | 'no-skill' | 'no-expert' | 'active' | 'no-email' | 'already' | 'limit' | 'queued' | 'failed'
@@ -40,7 +41,8 @@ export async function emailForQuestion(
     skillTitle: target.skillTitle,
     stepNumber: target.stepNumber,
     stepTitle: target.stepTitle,
-    question: text(question.question),
+    // Without the learner's request phrase (#141); the question stays stored as typed.
+    question: shownQuestion(text(question.question)),
     link: questionLink(deps.siteUrl, questionId),
     hasPhoto: withPhoto,
   }

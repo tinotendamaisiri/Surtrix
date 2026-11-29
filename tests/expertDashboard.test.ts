@@ -67,6 +67,10 @@ describe('new question alerts on the dashboard (#134)', () => {
     expect(newQuestions(new Set(['b']), [q('d'), q('b'), q('e')])).toEqual([q('d'), q('e')])
   })
 
+  test("the notification shows the learner's question without their request phrase (#141)", () => {
+    expect(notificationText({ skillTitle: 'Light an LED', stepNumber: 1, question: 'ask the expert if I can use pliers' }).body).toBe('Can I use pliers?')
+  })
+
   test('the notification names the skill and step, and shows the question', () => {
     expect(notificationText({ skillTitle: 'Light an LED', stepNumber: 2, question: 'Is the resistor in the right row?' })).toEqual({
       title: 'New question: Light an LED, step 2',

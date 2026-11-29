@@ -19,12 +19,12 @@ describe("the expert's email (#135)", () => {
   test('says the skill, step and question, and links to the question', () => {
     expect(emailSubject(sample)).toBe('Surtrix: a learner needs help with Light an LED, step 2')
     expect(emailText(sample)).toBe(
-      'A learner needs help with Light an LED, step 2: Add the resistor.\n\nThey asked: "Is the resistor in the right row?"\n\nTheir bench photo is attached.\n\nAnswer on your phone: https://surtrix.com/#expert/q/q-1',
+      'A learner needs help with Light an LED, step 2: Add the resistor.\n\nThey asked: "Is the resistor in the right row?"\n\nTheir bench photo is attached.\n\nAnswer this question: https://surtrix.com/#expert/q/q-1',
     )
     const html = emailHtml(sample)
     expect(html).toContain(`src="cid:${EMAIL_PHOTO_ID}"`)
     expect(html).toContain('href="https://surtrix.com/#expert/q/q-1"')
-    expect(html).toContain('>Answer on your phone</a>')
+    expect(html).toContain('>Answer this question</a>')
     for (const words of [emailSubject(sample), emailText(sample), html]) expect(words).not.toMatch(/[\u2013\u2014]/)
   })
 
@@ -106,6 +106,14 @@ describe('emailing the expert about a new question (#135)', () => {
     expect((await db.doc('emailAlerts/q-1').get()).get('status')).toBe('queued')
     // Deleted by the TTL policy on mail.expireAt a day later: it holds the address and photo.
     expect((mail.expireAt as InstanceType<typeof Timestamp>).toMillis()).toBe(NOW + 24 * 60 * 60 * 1000)
+  })
+
+  test("the email shows the learner's question without their request phrase (#141)", async () => {
+    expect(await email('q-10', question({ question: 'ask the expert if I can use pliers' }))).toBe('queued')
+    const mail = (await db.doc('mail/q-10').get()).data()!
+    expect(mail.message.text).toContain('They asked: "Can I use pliers?"')
+    expect(mail.message.html).toContain('&ldquo;Can I use pliers?&rdquo;')
+    expect(mail.message.text).not.toContain('ask the expert')
   })
 
   test('at most one email per question, even when the trigger comes twice', async () => {

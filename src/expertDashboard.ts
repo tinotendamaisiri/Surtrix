@@ -1,4 +1,5 @@
 // The expert dashboard's own rules (#105), kept apart from React so they are tested.
+import { shownQuestion } from './questionWording.ts'
 export type SkillsTab = 'all' | 'published' | 'drafts'
 
 type Publishable = { published: boolean }
@@ -55,5 +56,5 @@ export function newQuestions<T extends { id: string }>(known: ReadonlySet<string
 
 // What the browser notification for a new question says.
 export function notificationText(question: { skillTitle: string; stepNumber: number; question: string }): { title: string; body: string } {
-  return { title: `New question: ${question.skillTitle}, step ${question.stepNumber}`, body: question.question }
+  return { title: `New question: ${question.skillTitle}, step ${question.stepNumber}`, body: shownQuestion(question.question) }
 }

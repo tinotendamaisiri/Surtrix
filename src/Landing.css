@@ -86,6 +86,23 @@ main.landing {
   background: rgba(249, 212, 64, 0.12);
 }
 
+/* Sign in with Google and Sign out (#116): buttons styled like the outline pills. */
+.landing .landing-pill-account {
+  border: 1px solid #4a3f33;
+  background: transparent;
+  color: #f4efe6;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.landing .landing-pill-account:hover {
+  border-color: #f9d440;
+  color: #f9d440;
+}
+
 .landing :focus-visible {
   outline: 2px solid #f9d440;
   outline-offset: 3px;

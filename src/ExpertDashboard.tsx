@@ -11,7 +11,6 @@ import {
   REPLY_PHOTO_MAX_BYTES,
   replyProblem,
   replyToQuestion,
-  signInExpert,
   signOutExpert,
   watchExpertStatus,
   watchOpenQuestions,
@@ -24,6 +23,7 @@ import { shrinkPhoto } from './photo.ts'
 import { BADGES, CARD_BADGES, type BadgeId } from './safety.ts'
 import SafetyBadges from './SafetyBadges.tsx'
 import { coachHash, editSkillHash, NEW_SKILL_HASH, SKILLS_HASH } from './screenAddress.ts'
+import { GoogleSignInButton } from './Account.tsx'
 import Wordmark from './Wordmark.tsx'
 import './ExpertDashboard.css'
 
@@ -32,7 +32,6 @@ const QUESTIONS_ID = 'xd-questions'
 export default function ExpertDashboard() {
   const [status, setStatus] = useState<ExpertStatus>({ state: 'checking' })
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
 
   useEffect(
     () =>
@@ -42,19 +41,6 @@ export default function ExpertDashboard() {
       }),
     [],
   )
-
-  async function signIn() {
-    setBusy(true)
-    setError(null)
-    try {
-      await signInExpert()
-    } catch (e) {
-      console.error('Google sign in failed', e)
-      setError('Could not sign in with Google. Please try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
 
   async function signOut() {
     setError(null)
@@ -86,12 +72,11 @@ export default function ExpertDashboard() {
             <>
               <h1>For Surtrix experts</h1>
               <p>Sign in with the Google account the Surtrix team added.</p>
-              <button type="button" className="xd-btn xd-primary" onClick={signIn} disabled={busy}>
-                Sign in with Google
-              </button>
+              <GoogleSignInButton className="xd-btn xd-primary">Sign in with Google</GoogleSignInButton>
               <p className="xd-muted">
-                Signing in here replaces the learner on this browser, and with it their skills and questions. To learn and
-                answer on one computer, use a separate browser profile for each.
+                The skills and questions you made in this browser as a guest stay yours when you sign in. If your Google
+                account already uses Surtrix, you choose whether to switch to it. Signing in alone does not make you an
+                expert: the Surtrix team adds each expert.
               </p>
             </>
           )}

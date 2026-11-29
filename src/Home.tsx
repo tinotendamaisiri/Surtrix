@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { AccountPill } from './Account.tsx'
 import SafetyBadges from './SafetyBadges.tsx'
 import { CARD_BADGES } from './safety.ts'
 import './Landing.css'
@@ -35,6 +36,7 @@ export default function Home({ section }: { section?: 'how' }) {
             <a className="landing-pill landing-pill-expert" href="#expert">
               I am an expert
             </a>
+            <AccountPill pillClassName="landing-pill landing-pill-account" />
           </div>
         </header>
         <div className="landing-copy">

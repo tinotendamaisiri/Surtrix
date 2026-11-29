@@ -1,7 +1,7 @@
 // The expert dashboard (#20): Google sign in, whether the account is a listed expert,
 // the open questions, and replying. The shapes are in the Contracts section of the
 // build plan, and firestore.rules checks every field.
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth'
+import { GoogleAuthProvider, onIdTokenChanged, signOut, type User } from 'firebase/auth'
 import {
   Bytes,
   collection,
@@ -39,13 +39,20 @@ function isGoogleUser(user: User | null): user is User {
 
 // Calls onChange with the signed in account's expert status, now and whenever the
 // account or its experts entry changes (Tino adding the account shows at once).
+// Watches the ID token, not only sign ins, so a guest linked to Google (#116, same user
+// id) is checked too; a token refresh for the same account changes nothing.
 // Returns a function that stops listening.
 export function watchExpertStatus(onChange: (status: ExpertStatus) => void, onError: (error: unknown) => void): () => void {
   let stopEntry = () => {}
-  const stopAuth = onAuthStateChanged(auth, (user) => {
+  let watching: string | undefined
+  const stopAuth = onIdTokenChanged(auth, (user) => {
+    const google = isGoogleUser(user)
+    const key = google ? user.uid : ''
+    if (key === watching) return
+    watching = key
     stopEntry()
     stopEntry = () => {}
-    if (!isGoogleUser(user)) return onChange({ state: 'signed-out' })
+    if (!google) return onChange({ state: 'signed-out' })
     onChange({ state: 'checking' })
     stopEntry = onSnapshot(
       doc(db, 'experts', user.uid),
@@ -66,17 +73,7 @@ export function watchExpertStatus(onChange: (status: ExpertStatus) => void, onEr
   }
 }
 
-// Opens Google's sign in popup. Resolves false when the expert closed it.
-export async function signInExpert(): Promise<boolean> {
-  try {
-    await signInWithPopup(auth, new GoogleAuthProvider())
-    return true
-  } catch (e) {
-    const code = (e as { code?: string }).code
-    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return false
-    throw e
-  }
-}
+// Signing in is the same for experts and learners (account.ts, #116).
 
 export function signOutExpert(): Promise<void> {
   return signOut(auth)

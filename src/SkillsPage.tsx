@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import SafetyBadges from './SafetyBadges.tsx'
 import { CARD_BADGES } from './safety.ts'
+import { AccountPill, useAccount } from './Account.tsx'
 import MySkills from './MySkills.tsx'
 import TradeChips from './TradeChips.tsx'
 import { exampleSkills, pinnedSkill, type CatalogSkill } from './skillCatalog.ts'
@@ -40,6 +41,7 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
   // Published skills add their trades to the chips (#106).
   const chips = tradeChips([...exampleSkills, ...published])
   const pinnedShown = skillMatches(pinnedSkill, search, trade)
+  const account = useAccount()
 
   // A failed read leaves From experts empty; the rest of the page still shows.
   useEffect(() => {
@@ -80,6 +82,7 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
           <a href="#expert" className="skills-btn">
             I am an expert
           </a>
+          <AccountPill pillClassName="skills-btn" />
         </div>
       </header>
 
@@ -100,7 +103,8 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
         </div>
 
         {tab === 'mine' ? (
-          <MySkills />
+          // Loaded again for another account (#116); a link keeps the same user and list.
+          <MySkills key={account.state === 'google' ? account.userId : account.state} />
         ) : (
           <>
             <form className="skills-search" role="search" onSubmit={applySearch}>

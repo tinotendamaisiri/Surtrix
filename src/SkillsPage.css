@@ -592,6 +592,26 @@ main.skills-page {
   padding: 40px 0;
 }
 
+/* Sign in to keep your skills (#116), above My skills for a guest. */
+.skills-mine-keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin: 0 0 24px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(249, 212, 64, 0.25);
+  background: rgba(249, 212, 64, 0.06);
+}
+
+.skills-mine-keep p {
+  margin: 0;
+  font-size: 15px;
+  color: #f4efe6;
+}
+
 .skills-mine-note {
   margin: 0;
   text-align: center;

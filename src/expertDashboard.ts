@@ -39,3 +39,21 @@ export function timeAgo(date: Date | null, now: Date): string {
 export function learnersHelped(answered: readonly { learnerId: string }[]): number {
   return new Set(answered.map((q) => q.learnerId).filter(Boolean)).size
 }
+
+// The tab title while the dashboard is open (#134): the count of open questions first, so it
+// shows in a narrow tab.
+export function dashboardTitle(openCount: number): string {
+  return openCount > 0 ? `(${openCount}) Surtrix expert` : 'Surtrix expert'
+}
+
+// The questions in this list that were not in the last one, in its order. known is null for the
+// first list after the page opens: none of those is new (no sound for questions already waiting).
+export function newQuestions<T extends { id: string }>(known: ReadonlySet<string> | null, current: readonly T[]): T[] {
+  if (known === null) return []
+  return current.filter((question) => !known.has(question.id))
+}
+
+// What the browser notification for a new question says.
+export function notificationText(question: { skillTitle: string; stepNumber: number; question: string }): { title: string; body: string } {
+  return { title: `New question: ${question.skillTitle}, step ${question.stepNumber}`, body: question.question }
+}

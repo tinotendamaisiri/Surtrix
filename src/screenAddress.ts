@@ -40,6 +40,11 @@ function decoded(part: string): string {
   }
 }
 
+// The dashboard opened on one question (#129, #134).
+export function expertQuestionHash(questionId: string): string {
+  return `#expert/q/${encodeURIComponent(questionId)}`
+}
+
 export function coachHash(skillId: string): string {
   return `#coach/${skillId}`
 }

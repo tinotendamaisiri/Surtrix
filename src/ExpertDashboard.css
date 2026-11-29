@@ -604,3 +604,8 @@
     padding: 0 14px;
   }
 }
+
+/* New question alerts (#134): the pill that asks for browser notifications once. */
+.xd-notify {
+  margin: 0 0 12px;
+}

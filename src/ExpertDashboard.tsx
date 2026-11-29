@@ -18,12 +18,13 @@ import {
   type ExpertStatus,
   type OpenQuestion,
 } from './experts'
-import { learnersHelped, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine, type SkillsTab } from './expertDashboard.ts'
+import { dashboardTitle, learnersHelped, newQuestions, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine, type SkillsTab } from './expertDashboard.ts'
+import { askForNotifications, notificationsState, notifyNewQuestion, playChime, type NotificationsState } from './newQuestionAlert.ts'
 import { shrinkPhoto } from './photo.ts'
 import { markExpertActive } from './phoneAlerts.ts'
 import { BADGES, CARD_BADGES, type BadgeId } from './safety.ts'
 import SafetyBadges from './SafetyBadges.tsx'
-import { coachHash, editSkillHash, NEW_SKILL_HASH, SKILLS_HASH } from './screenAddress.ts'
+import { coachHash, editSkillHash, expertQuestionHash, NEW_SKILL_HASH, SKILLS_HASH } from './screenAddress.ts'
 import { GoogleSignInButton } from './Account.tsx'
 import Wordmark from './Wordmark.tsx'
 import './ExpertDashboard.css'
@@ -138,10 +139,20 @@ function ExpertHome({ expert, onSignOut, error, questionId }: { expert: Expert; 
     }
   }, [expert.userId])
 
+  // New question alerts (#134): the questions seen so far, null until the first list, whose
+  // questions were already waiting and so make no sound.
+  const known = useRef<Set<string> | null>(null)
+  const [notifications, setNotifications] = useState<NotificationsState>(() => notificationsState())
   useEffect(
     () =>
       watchOpenQuestions(
         (open) => {
+          const fresh = newQuestions(known.current, open)
+          known.current = new Set(open.map((question) => question.id))
+          if (fresh.length > 0) {
+            playChime()
+            for (const question of fresh) notifyNewQuestion(question, (id) => void (window.location.hash = expertQuestionHash(id)))
+          }
           setQuestions(open)
           setQuestionsFailed(false)
         },
@@ -165,11 +176,14 @@ function ExpertHome({ expert, onSignOut, error, questionId }: { expert: Expert; 
     }
   }, [expert.userId, answeredCount])
 
-  // Marks this expert as on the dashboard about every minute while the page is in view, so
-  // phone alerts (#129) skip them. A failed mark only means a text may come.
+  // Marks this expert as on the dashboard about every minute, so the email fallback (#135) skips
+  // them: while the page is in view, and in a background tab too once notifications are allowed,
+  // since a new question then reaches them anyway. A failed mark only means an email may come.
   useEffect(() => {
     const mark = () => {
-      if (document.visibilityState === 'visible') markExpertActive(expert.userId).catch((e) => console.warn('Could not mark the expert active', e))
+      if (document.visibilityState === 'visible' || notificationsState() === 'granted') {
+        markExpertActive(expert.userId).catch((e) => console.warn('Could not mark the expert active', e))
+      }
     }
     mark()
     const timer = setInterval(mark, 60_000)
@@ -182,6 +196,17 @@ function ExpertHome({ expert, onSignOut, error, questionId }: { expert: Expert; 
 
   const counts = tabCounts(skills ?? [])
   const openCount = questions?.length ?? 0
+
+  // The tab title counts the open questions while the dashboard is open (#134).
+  useEffect(() => {
+    const before = document.title
+    return () => {
+      document.title = before
+    }
+  }, [])
+  useEffect(() => {
+    document.title = dashboardTitle(openCount)
+  }, [openCount])
 
   return (
     <div className="xd">
@@ -236,6 +261,8 @@ function ExpertHome({ expert, onSignOut, error, questionId }: { expert: Expert; 
               failed={questionsFailed}
               expert={expert}
               focusId={questionId}
+              notifications={notifications}
+              onNotifications={() => askForNotifications().then(setNotifications, (e) => console.warn('Could not ask for notifications', e))}
               onAnswered={() => setAnsweredCount((n) => n + 1)}
             />
             <BadgeKey />
@@ -367,13 +394,17 @@ function OpenQuestions({
   failed,
   expert,
   focusId,
+  notifications,
+  onNotifications,
   onAnswered,
 }: {
   questions: OpenQuestion[] | null
   failed: boolean
   expert: Expert
-  // The question a phone alert's link opened (#129).
+  // The question a link or notification opened (#129, #134).
   focusId?: string
+  notifications: NotificationsState
+  onNotifications: () => void
   onAnswered: () => void
 }) {
   // Cards with a reply typed or sending stay on screen when their question stops being
@@ -409,6 +440,12 @@ function OpenQuestions({
           <i aria-hidden="true" /> LIVE
         </span>
       </div>
+      {notifications === 'default' && (
+        <button type="button" className="xd-btn xd-small xd-notify" onClick={onNotifications}>
+          Turn on notifications
+        </button>
+      )}
+      {notifications === 'denied' && <p className="xd-muted xd-small-text">Notifications are blocked for Surtrix in this browser's settings.</p>}
       <p className="xd-muted xd-small-text">Learners see your answer straight away. It is saved to the skill, so the next learner gets it even offline.</p>
       {failed && <p className="xd-error">Could not load the questions. Reload the page to try again.</p>}
       {!failed && questions === null && <p className="xd-muted">Loading questions</p>}
@@ -450,8 +487,11 @@ type CardProps = {
 function QuestionCard({ question, expert, now, stillOpen, focused, hold, onAnswered }: CardProps) {
   const [open, setOpen] = useState(focused)
   const card = useRef<HTMLLIElement>(null)
+  // Opened from a link or a notification, also once the page is already open.
   useEffect(() => {
-    if (focused) card.current?.scrollIntoView({ block: 'start' })
+    if (!focused) return
+    setOpen(true)
+    card.current?.scrollIntoView({ block: 'start' })
   }, [focused])
   const [reply, setReply] = useState('')
   const [photo, setPhoto] = useState<{ bytes: Uint8Array; url: string } | null>(null)

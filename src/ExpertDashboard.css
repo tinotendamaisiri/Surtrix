@@ -208,6 +208,8 @@
 .xd-signin {
   display: flex;
   flex-direction: column;
+  /* The visible height on phones, with or without the address bar. */
+  min-height: 100dvh;
 }
 .xd-signin .xd-signin-wrap {
   flex: 1;

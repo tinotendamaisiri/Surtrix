@@ -70,15 +70,16 @@ internals.
   (`SPEECH_MODEL`, `SPEECH_VOICE` and `SPEECH_STYLE` in `src/coachSpeech.ts`).
   * Why (Nov 26): it matched the Achird sample Tino chose in pace (7.3 s against
     7.1 s) and pitch range, and its first streamed audio came in 0.5 s against
-    1.0 s for `gemini-3.8-flash-tts`. About $6 per 1M audio tokens, 25 tokens a
-    second.
-  * Fixed lines (step instructions, "can't see" warnings, confirmations) are made
-    once and saved under their step in `skills/{id}/steps/{stepId}/speech`, named
-    from their words, model, voice and style. Lines shared by every skill ship as
+    1.0 s for `gemini-3.8-flash-tts`. Priced on Nov 26 at about $6 per 1M audio
+    tokens, 25 tokens a second.
+  * Fixed lines (step instructions, "can't see" warnings, confirmations) are saved
+    under their step in `skills/{id}/steps/{stepId}/speech`, named from their words,
+    model, voice and style. Only the skill's creator saves them, the first time each
+    is said; anyone else hears a missing line streamed. Lines shared by every skill ship as
     audio files in `public/coach-voice/`. The demo skill's lines are remade with the
     scripts from PR #103 (see the README). Everything else is streamed as it is said.
-  * Offline, or with no audio 4 s after asking, the line is said in an on device
-    voice instead.
+  * Offline, with no audio 4 s after asking, or where the streamed audio can not
+    play, the line is said in an on device voice instead.
 * Expert escalation: when the cloud model is unsure or the user taps Ask an Expert,
   write a question to Firestore with the frame, step and question. Expert dashboard
   (Google sign in) lists open questions; the expert replies; the answer is saved to

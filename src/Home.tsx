@@ -213,7 +213,7 @@ const steps: { number: string; where: string; title: string; text: string; icon:
     number: '02',
     where: 'SAFETY FIRST',
     title: 'It warns you first',
-    text: 'Skills and steps carry safety badges, like safety glasses, gloves or live electricity. The coach says them out loud before the step starts.',
+    text: 'Skills and steps carry safety badges, like safety glasses, gloves or electricity. The coach says them out loud before the step starts.',
     icon: (
       <>
         <path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z" />

@@ -12,7 +12,6 @@ describe("how an expert sees a learner's question (#141)", () => {
       ['please ask the expert if it is ok to use 9 V', 'Is it ok to use 9 V?'],
       ['can you ask a real expert if the LED is backwards?', 'Is the LED backwards?'],
       ['ask the expert: which row does the resistor go in', 'Which row does the resistor go in?'],
-      ['ask the expert about the resistor', 'What about the resistor?'],
       ['send this to an expert, is my wiring right', 'Is my wiring right?'],
       ['check with an expert if I am doing this right', 'Am I doing this right?'],
       ['ask an expert to check my wiring', 'Can you check my wiring?'],
@@ -21,6 +20,8 @@ describe("how an expert sees a learner's question (#141)", () => {
       ['ask the expert if the red LED is backwards', 'Is the red LED backwards?'],
       ['ask the expert: my LED will not light!', 'My LED will not light!'],
       ['ask the expert if I can use pliers.', 'Can I use pliers?'],
+      ['ask the expert: my LED will not light', 'My LED will not light'],
+      ['pass this to an expert: which way round does the LED go', 'Which way round does the LED go?'],
     ]
     for (const [typed, shown] of cases) expect(shownQuestion(typed), typed).toBe(shown)
   })
@@ -37,6 +38,11 @@ describe("how an expert sees a learner's question (#141)", () => {
       'ask the person who wrote this skill',
       'ask the expert if I did this right',
       'talk to an expert about my board',
+      'ask the expert about the resistor',
+      'ask the expert if I can use pliers. My LED is off.',
+      'ask an expert, please.',
+      'Ask an expert, thanks',
+      'ask the expert: ?',
     ]) {
       expect(shownQuestion(typed), typed).toBe(typed)
     }

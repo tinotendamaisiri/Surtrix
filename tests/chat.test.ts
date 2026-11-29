@@ -11,6 +11,7 @@ import {
   TO_EXPERT_NEEDS_PHOTO,
   TO_EXPERT_NO_PICTURE,
   TO_EXPERT_OFFLINE,
+  TO_EXPERT_PHOTO_TOO_LARGE,
   TO_EXPERT_SENT,
   wantsExpert,
   chatEntries,
@@ -532,6 +533,8 @@ describe('the coach is an AI, never a person or an expert (#139)', () => {
       'The saved expert answer says to use row 10.',
       'As the expert said, use row 10.',
       'You can ask the expert here.',
+      'As your expert answer says, use row 10.',
+      'Use a tool such as an electrician would.',
     ]) {
       expect(claimsPersonOrExpert(reply), reply).toBe(false)
       expect(parseChatReply(JSON.stringify({ reply, savedAnswerId: 'none', unsure: false, aboutPart: 'none' }), []).text).toBe(reply)
@@ -565,13 +568,17 @@ describe('a chat message asking for an expert goes to one (#139)', () => {
       'My teacher said to get a 330 ohm resistor',
       'should I ask my teacher',
       'I need a 220 ohm resistor',
+      "Don't ask the expert, just tell me",
+      'no need to ask an expert',
+      'I need the expert answer read again',
+      "I want the expert's answer explained",
     ]) {
       expect(wantsExpert(message), message).toBe(false)
     }
   })
 
   test("the coach's lines about it say it is the AI coach, with no dashes", () => {
-    for (const line of [TO_EXPERT_SENT, TO_EXPERT_NEEDS_PHOTO, TO_EXPERT_NO_PICTURE, TO_EXPERT_OFFLINE, NOT_AN_EXPERT_REPLY]) {
+    for (const line of [TO_EXPERT_SENT, TO_EXPERT_NEEDS_PHOTO, TO_EXPERT_NO_PICTURE, TO_EXPERT_OFFLINE, TO_EXPERT_PHOTO_TOO_LARGE, NOT_AN_EXPERT_REPLY]) {
       expect(line).toMatch(/AI coach/)
       expect(line).not.toMatch(/[\u2013\u2014]/)
     }

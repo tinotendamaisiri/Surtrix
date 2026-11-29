@@ -28,6 +28,7 @@ import {
   TO_EXPERT_NEEDS_PHOTO,
   TO_EXPERT_NO_PICTURE,
   TO_EXPERT_OFFLINE,
+  TO_EXPERT_PHOTO_TOO_LARGE,
   TO_EXPERT_SENT,
   uncountChatMessage,
   unreadCount,
@@ -79,7 +80,7 @@ import { checkWiring, type WiringResult } from './wiringCheck.ts'
 import BackToSkills from './BackToSkills.tsx'
 import { skillsTabFor } from './landingIntent.ts'
 import { expertCards, skillParts, skillTools } from './workspace.ts'
-import { askExpert, QUESTION_MAX_LENGTH, watchMyQuestions, type Question } from './questions.ts'
+import { askExpert, FrameTooLargeError, QUESTION_MAX_LENGTH, watchMyQuestions, type Question } from './questions.ts'
 import { checkSavedAnswers } from './savedAnswerPick.ts'
 import {
   AUTO_QUESTION,
@@ -629,7 +630,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
       }
     } catch (e) {
       console.error('Could not send the question to an expert', e)
-      say(TO_EXPERT_FAILED)
+      say(e instanceof FrameTooLargeError ? TO_EXPERT_PHOTO_TOO_LARGE : TO_EXPERT_FAILED)
     } finally {
       sendingToExpertRef.current = false
     }
@@ -642,8 +643,8 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     // The ref, not the rendered state, says whether a reply is being made: a phrase heard
     // just as a reply lands is never lost between them.
     if (message === '' || answeringRef.current || progress.finished) return
-    // A message asking for an expert or a person goes to one, never to the AI (#139), and
-    // whatever the AI's own message limit.
+    // A message asking for an expert or a person goes to one, never to the AI (#139). Past the
+    // AI's message limit the chat box is closed, and Ask an Expert stays the way to one.
     if (wantsExpert(message)) return sendToExpert(message, spoken)
     if (chatLimitReached(chatSent)) return
     const s = step

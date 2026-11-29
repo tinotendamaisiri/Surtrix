@@ -274,7 +274,7 @@ export class ChatReplyError extends Error {
 // for the expert", "I'm not an AI". Quoting a saved answer ("As the expert said") is not one.
 const CLAIMS = [
   /\bI\s*(?:am|'m|’m)\s+(?:an?\s+|the\s+|your\s+)?(?:real\s+|human\s+|qualified\s+|certified\s+|live\s+)?(?:expert|human|person|technician|electrician|engineer|instructor|teacher)\b/i,
-  /\bas\s+(?:an?|your)\s+(?:real\s+|human\s+)?(?:expert|human|person|technician|electrician)\b/i,
+  /(?<!such\s)\bas\s+(?:an?|your)\s+(?:real\s+|human\s+)?(?:expert|human|person|technician|electrician)\b(?!'?s?\s+answers?)/i,
   /\bas\s+the\s+expert\s*,\s*(?:I|we)\b/i,
   /\b(?:on\s+(?:the|an|your)\s+expert'?s?\s+behalf|speaking\s+for\s+(?:the|an)\s+expert)\b/i,
   /\bI\s*(?:am|'m|’m)\s+not\s+an?\s+AI\b/i,
@@ -293,20 +293,24 @@ export const NOT_AN_EXPERT_REPLY =
 // expert if I can use pliers", "can I talk to a real person", "I want an expert to check my
 // wiring"), so a message that only mentions one ("the expert said to get a 330 ohm resistor",
 // "should I ask my teacher") still goes to the AI.
-const WHO = '(?:an?\\s+|the\\s+|your\\s+|my\\s+)?(?:real\\s+|human\\s+|live\\s+)?(?:experts?|human|person|technician)\\b'
+const WHO = "(?:an?\\s+|the\\s+|your\\s+|my\\s+)?(?:real\\s+|human\\s+|live\\s+)?(?:experts?|human|person|technician)\\b(?!'?s?\\s+answers?)"
 const REQUESTS = [
   new RegExp(`\\b(?:ask|send\\s+(?:this|it|that|my\\s+question)\\s+to|forward\\s+(?:this|it)\\s+to|pass\\s+(?:this|it)\\s+to|check\\s+with|talk\\s+(?:to|with)|speak\\s+(?:to|with)|connect\\s+me\\s+(?:to|with)|contact|call|get\\s+me)\\s+${WHO}`, 'i'),
   new RegExp(`\\b(?:I|we)\\s*(?:want|need|would\\s+like|'d\\s+like)\\s+(?:to\\s+(?:ask|talk\\s+to|speak\\s+(?:to|with))\\s+)?${WHO}`, 'i'),
 ]
 
+// "Don't ask the expert, just tell me", "no need to ask an expert": the opposite of a request.
+const NOT_ASKING = /\b(?:don'?t|do\s+not|no\s+need\s+to|not|never|without)\s+(?:\w+\s+){0,2}?(?:ask|send|talk|speak|contact|call|get)\b/i
+
 export function wantsExpert(message: string): boolean {
-  return REQUESTS.some((request) => request.test(message))
+  return !NOT_ASKING.test(message) && REQUESTS.some((request) => request.test(message))
 }
 
 // The coach's lines when it passes a message to an expert (#139). It says it is the AI coach.
 export const TO_EXPERT_SENT = "I'm the AI coach, so I sent your question to a real expert with a photo of your bench. Their answer will show here."
 export const TO_EXPERT_NEEDS_PHOTO = "I'm the AI coach. A real expert needs to see your bench: start the camera, press Take photo, then Send."
 export const TO_EXPERT_FAILED = 'Could not send your question to an expert. Press Ask an Expert to try again.'
+export const TO_EXPERT_PHOTO_TOO_LARGE = "I'm the AI coach. The photo is too large to send: press Ask an Expert, retake it, then Send."
 export const TO_EXPERT_NO_PICTURE = "I'm the AI coach. The camera has no picture yet: press Take photo, then Send, and a real expert will answer here."
 export const TO_EXPERT_OFFLINE = "I'm the AI coach. Your question will go to a real expert as soon as you are back online. Their answer will show here."
 

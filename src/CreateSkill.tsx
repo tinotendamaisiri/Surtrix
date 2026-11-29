@@ -278,6 +278,13 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
     } catch {
       return setAttachError('Allow the microphone to record a voice note.')
     }
+    // An audio file added while the microphone prompt was open is refused now, not the
+    // voice note when it stops.
+    const late = attachProblem(attached.current, { kind: 'audio', bytes: 0 })
+    if (late) {
+      stream.getTracks().forEach((t) => t.stop())
+      return setAttachError(late)
+    }
     let recorder: MediaRecorder
     try {
       recorder = new MediaRecorder(stream)
@@ -406,7 +413,8 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
     try {
       const bytes = await shrinkPhoto(file, TOOL_PHOTO_BYTES)
       // By id, not position: tools may have been removed while the photo shrank.
-      setTools((current) => current.map((t) => (t.id === toolId ? { ...t, photo: { bytes, url: URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' })) } } : t)))
+      const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }))
+      setTools((current) => current.map((t) => (t.id === toolId ? { ...t, photo: { bytes, url } } : t)))
     } catch {
       setSaveError('Could not use that photo. Try another one.')
     }

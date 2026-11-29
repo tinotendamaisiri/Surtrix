@@ -27,3 +27,9 @@ firebase-debug.log*
 
 # Made by scripts/demo-lines.html for scripts/uploadDemoLines.ts; never committed.
 demo-lines.json
+
+# Cloud Functions (#129): the build output, and the deploy's own parameter values (set at
+# deploy time, never committed).
+functions/lib
+functions/.env*
+functions/.secret.local

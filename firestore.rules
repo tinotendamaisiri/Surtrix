@@ -153,6 +153,33 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == userId;
     }
 
+    // Phone alerts (#129). The switch, settings/phoneAlerts: read by anyone signed in, set
+    // only with the owner's credentials. Texts sent and counted (alerts, alertCounts) are the
+    // server's alone, closed by the last rule above.
+    match /settings/{settingId} {
+      allow read: if signedIn();
+    }
+
+    // An expert's mobile number: only that expert reads, saves or removes it in the app. The
+    // server reads it with the Admin SDK to text them.
+    match /expertPhones/{userId} {
+      allow read, delete: if isExpert() && request.auth.uid == userId;
+      allow create, update: if isExpert() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['phone', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['phone', 'updatedAt'])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('[+][1-9][0-9]{7,14}')
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // When an expert last had the dashboard open, written by that expert at server time. The
+    // server texts only an expert not seen for 2 minutes.
+    match /expertPresence/{userId} {
+      allow create, update: if isExpert() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['lastActiveAt'])
+        && request.resource.data.lastActiveAt == request.time;
+    }
+
     // Saved coach lines (#100): the coach's fixed words for a step in the Achird voice, made
     // once and played from then on. Only the skill's creator saves them, never for the demo
     // skill (its lines are written with the owner's credentials). A line is split in parts

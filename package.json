@@ -10,7 +10,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "node --env-file-if-exists=.env.local scripts/emulators.ts test",
-    "check": "npm run lint && npm run build && npm test"
+    "build:functions": "npm --prefix functions ci --ignore-scripts && npm --prefix functions run build",
+    "check": "npm run lint && npm run build && npm run build:functions && npm test"
   },
   "dependencies": {
     "firebase": "^13.3.0",

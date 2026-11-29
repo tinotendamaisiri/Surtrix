@@ -192,6 +192,34 @@ In the coach the device watches and the cloud judges: Gemini Nano checks camera
 frames on device (which of the step's parts are visible, is the LED lit), and the
 cloud model checks the wiring when a step is marked done.
 
+## Phone alerts for experts
+
+When a learner asks a question and the skill's expert has not had the expert dashboard
+open in the last 2 minutes, a Cloud Function texts the expert through Twilio: the skill,
+the step, the question and a link that opens the question on `#expert`. The expert can
+reply to the text to answer, or open the link to answer with a photo. The code is in
+`functions/src`; Firestore holds the switch (`settings/phoneAlerts`), each expert's number
+(`expertPhones/{userId}`, readable only by that expert and the server), the dashboard mark
+(`expertPresence/{userId}`), and the texts sent (`alerts`, `alertCounts`, server only).
+
+It is off unless `settings/phoneAlerts` has `on: true`. That document also names the expert
+who answers for the demo skill, as `demoExpertId`. Set it in the Firebase console.
+
+Setting it up once, as the owner account:
+
+1. A Twilio account, a number to send from, and the expert's phone verified in Twilio
+   (a trial account texts only verified numbers).
+2. The two keys as Cloud Functions secrets, typed at the prompt so they never touch a file:
+   `npx firebase functions:secrets:set TWILIO_ACCOUNT_SID --project surtrix-50d22` and the
+   same for `TWILIO_AUTH_TOKEN`.
+3. `npx firebase deploy --only functions --project surtrix-50d22`. It asks for `TWILIO_FROM`
+   (the Twilio number, like `+15551234567`, or a Messaging Service id starting `MG`) and
+   keeps the answers in `functions/.env.surtrix-50d22`, which is not committed. The pushes
+   to `staging` and `main` deploy Hosting and the rules only, never functions.
+4. In Twilio, the number's incoming messages webhook: `POST`
+   `https://us-central1-surtrix-50d22.cloudfunctions.net/textReply`. Every request is
+   checked against Twilio's signature for exactly this address.
+
 ## The Firebase web key
 
 `src/firebase-config.ts` contains the Firebase web API key. It is public by design:

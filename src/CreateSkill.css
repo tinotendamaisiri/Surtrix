@@ -389,3 +389,14 @@
     justify-self: end;
   }
 }
+
+/* Phone alerts (#129): the expert's mobile number, while the switch is on. */
+.cs-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.cs-alerts .xd-field {
+  max-width: 320px;
+}

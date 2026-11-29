@@ -29,6 +29,8 @@ import { DRAFT_LIMIT_MESSAGE } from './draftLimit.ts'
 import { draftSkill } from './skillDraftCall.ts'
 import { loadSkillForEdit, saveSkill, setSkillPublished, updateSkill } from './skills'
 import Wordmark from './Wordmark.tsx'
+import { phoneProblem } from './expertPhone.ts'
+import { loadExpertPhone, saveExpertPhone, watchPhoneAlertsOn } from './phoneAlerts.ts'
 import './ExpertDashboard.css'
 import './CreateSkill.css'
 
@@ -86,6 +88,22 @@ function documentType(file: File): string {
 export default function CreateSkill({ skillId }: { skillId?: string }) {
   const [status, setStatus] = useState<ExpertStatus>({ state: 'checking' })
   const [checkFailed, setCheckFailed] = useState(false)
+  // Phone alerts (#129): an expert's mobile number, offered only while the switch is on.
+  const [alertsOn, setAlertsOn] = useState(false)
+  const [phone, setPhone] = useState('')
+  const savedPhone = useRef<string | null>(null)
+  const expertId = status.state === 'expert' ? status.userId : null
+  useEffect(() => watchPhoneAlertsOn(setAlertsOn), [])
+  useEffect(() => {
+    if (!expertId || !alertsOn || savedPhone.current !== null) return
+    loadExpertPhone(expertId).then(
+      (saved) => {
+        savedPhone.current = saved
+        setPhone((typed) => typed || saved)
+      },
+      (e) => console.error('Could not load your mobile number', e),
+    )
+  }, [expertId, alertsOn])
   const expert = status.state === 'expert' ? status : null
   useEffect(
     () =>
@@ -378,9 +396,17 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
     const skill = skillOnPage()
     const problem = skillProblem(skill)
     if (problem) return setSaveError(problem)
+    const textsTo = expert && alertsOn ? phone : null
+    const numberProblem = textsTo === null ? null : phoneProblem(textsTo)
+    if (numberProblem) return setSaveError(numberProblem)
     setSaving(publish ? 'publish' : 'draft')
     setSaveError(null)
     try {
+      // The number first: it is the expert's, not the skill's, and a refused one stops here.
+      if (expert && textsTo !== null && savedPhone.current !== null && textsTo.trim() !== savedPhone.current) {
+        await saveExpertPhone(expert.userId, textsTo)
+        savedPhone.current = textsTo.trim()
+      }
       const photos = await toolPhotoBytes()
       const target = saved.current ?? (skillId && editing ? { id: skillId, before: editing.before } : null)
       let id: string
@@ -466,6 +492,27 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
         </div>
       </div>
       {saveError && <p className="xd-error" role="alert">{saveError}</p>}
+      {expert && alertsOn && (
+        <section className="xd-panel cs-alerts" aria-label="Texts when learners need help">
+          <label className="xd-field-label">
+            Text me when a learner on my skills needs help and I am away
+            <input
+              className="xd-field"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              value={phone}
+              placeholder="+1 555 123 4567"
+              maxLength={24}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </label>
+          <p className="xd-muted xd-small-text">
+            Only you and Surtrix see this number. Leave it empty for no texts. Reply to a text to answer, or open its link to
+            answer with a photo.
+          </p>
+        </section>
+      )}
 
       <div className="cs-columns">
         <div className="cs-left">

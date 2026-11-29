@@ -24,8 +24,12 @@ import {
   replaceItem,
   readChatSeenAt,
   seenNow,
+  TO_EXPERT_FAILED,
+  TO_EXPERT_NEEDS_PHOTO,
+  TO_EXPERT_SENT,
   uncountChatMessage,
   unreadCount,
+  wantsExpert,
   writeChatSeenAt,
   type ChatEntry,
   type ChatItem,
@@ -73,7 +77,7 @@ import { checkWiring, type WiringResult } from './wiringCheck.ts'
 import BackToSkills from './BackToSkills.tsx'
 import { skillsTabFor } from './landingIntent.ts'
 import { expertCards, skillParts, skillTools } from './workspace.ts'
-import { askExpert, watchMyQuestions, type Question } from './questions.ts'
+import { askExpert, QUESTION_MAX_LENGTH, watchMyQuestions, type Question } from './questions.ts'
 import { checkSavedAnswers } from './savedAnswerPick.ts'
 import {
   AUTO_QUESTION,
@@ -584,13 +588,47 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answering, voiceChecking, step.id, progress.finished, chatSent, listening.state])
 
+  // A chat message asking for an expert (#139): sent through Ask an Expert with the current
+  // photo, as the panel sends it, so the expert's answer comes back marked as theirs. With the
+  // camera off the panel opens with the message filled in, since an expert needs a photo.
+  async function sendToExpert(message: string, spoken: boolean) {
+    const s = step
+    setChatItems((items) => appendItem(items, { id: newChatId(), at: Date.now(), kind: 'typed', stepId: s.id, text: message, spoken }))
+    const say = (text: string) =>
+      setChatItems((items) => appendItem(items, { id: newChatId(), at: Date.now(), kind: 'to-expert', stepId: s.id, text }))
+    if (manualSendBlocked(autoChoice, stepQuestions)) return say(`${MANUAL_SEND_BLOCKED} Their answer will show here.`)
+    const question = message.slice(0, QUESTION_MAX_LENGTH)
+    const frame = cameraOn ? grabFrameBase64(videoRef.current) : null
+    if (!frame) {
+      say(TO_EXPERT_NEEDS_PHOTO)
+      askAnExpert(question)
+      return
+    }
+    try {
+      await askExpert({
+        step: { skillId: skill.id, skillTitle: skill.title, stepId: s.id, stepNumber: progress.stepIndex + 1, stepTitle: s.title, stepInstruction: s.instruction },
+        question,
+        frameBase64: frame,
+        judgeSaid: null,
+      })
+      say(TO_EXPERT_SENT)
+    } catch (e) {
+      console.error('Could not send the question to an expert', e)
+      say(TO_EXPERT_FAILED)
+    }
+  }
+
   // spoken: said while listening, so it is labelled YOU SAID.
   async function sendChat(text: string, spoken = false) {
     // Typed and spoken messages keep the same length limit.
     const message = text.trim().slice(0, CHAT_MAX_LENGTH)
     // The ref, not the rendered state, says whether a reply is being made: a phrase heard
     // just as a reply lands is never lost between them.
-    if (message === '' || answeringRef.current || progress.finished || chatLimitReached(chatSent)) return
+    if (message === '' || answeringRef.current || progress.finished) return
+    // A message asking for an expert or a person goes to one, never to the AI (#139), and
+    // whatever the AI's own message limit.
+    if (wantsExpert(message)) return sendToExpert(message, spoken)
+    if (chatLimitReached(chatSent)) return
     const s = step
     const stepNumber = progress.stepIndex + 1
     const history = chatHistory(chatItemsRef.current)

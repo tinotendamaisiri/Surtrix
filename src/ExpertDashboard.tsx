@@ -54,8 +54,10 @@ export default function ExpertDashboard() {
     return <ExpertHome expert={{ userId: status.userId, name: status.name }} onSignOut={signOut} error={error} />
   }
 
+  // Before the dashboard, the account card sits in the middle of the space under the
+  // header, on phones too (#120).
   return (
-    <div className="xd">
+    <div className="xd xd-signin">
       <header className="xd-header">
         <HeaderBrand />
         <nav className="xd-nav" aria-label="Pages">
@@ -64,7 +66,7 @@ export default function ExpertDashboard() {
           </a>
         </nav>
       </header>
-      <main className="xd-wrap">
+      <main className="xd-wrap xd-signin-wrap">
         <section className="xd-panel xd-account">
           <p className="xd-lbl">EXPERT DASHBOARD</p>
           {status.state === 'checking' && <p className="xd-muted">Checking your account</p>}

@@ -124,12 +124,20 @@ export function isStepId(stepId: string): boolean {
 
 export function isKeyword(body: string): boolean {
   const words = body.trim().replace(/[.!]+$/, '')
-  return KEYWORDS.has(words.toUpperCase()) || /^join [a-z]+-[a-z]+$/i.test(words)
+  return KEYWORDS.has(words.toUpperCase()) || /^join\s+[a-z]+-[a-z]+$/i.test(words)
+}
+
+// The word an expert sends to start the sandbox's 24 hour window (free form messages reach
+// them only within 24 hours of their own last message): never an answer, whatever is open.
+export function isReadyWord(body: string): boolean {
+  return body.trim().replace(/[.!]+$/, '').toUpperCase() === 'SURTRIX'
 }
 
 // What the expert's reply gets back, by WhatsApp.
 export const REPLY_WORDS = {
   sent: 'Thanks, your answer was sent to the learner.',
+  ready: 'You will get Surtrix questions here for the next 24 hours.',
+  photo: 'Photos can not be saved from WhatsApp. Open the link in the question message to answer with a photo.',
   empty: 'Write your answer in the message.',
   tooLong: `Keep your answer under ${REPLY_MAX_LENGTH} characters.`,
   nothingOpen: 'There is no open question to answer right now. Open Surtrix to see the questions.',

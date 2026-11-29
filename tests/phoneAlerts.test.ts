@@ -90,7 +90,7 @@ describe('phone alert rules (#129)', () => {
   })
 
   test("Twilio's opt out and help words are never an answer", () => {
-    for (const word of ['STOP', 'stop', ' Stop. ', 'HELP', 'unsubscribe', 'START', 'join silver-otter', 'Join Silver-Otter']) expect(isKeyword(word), word).toBe(true)
+    for (const word of ['STOP', 'stop', ' Stop. ', 'HELP', 'unsubscribe', 'START', 'join silver-otter', 'Join Silver-Otter', 'join  silver-otter']) expect(isKeyword(word), word).toBe(true)
     for (const words of ['Stop the power first.', 'Help them move the LED.', 'yes, row 10', 'Yes', 'YES.', 'join the red wire to row 10']) expect(isKeyword(words), words).toBe(false)
   })
 
@@ -156,6 +156,13 @@ describe('the reply webhook (#129)', () => {
   test("a signed request texts back the answer's words, escaped, or nothing", async () => {
     const said = await webhookResponse({ method: 'POST', signature, params }, check, async (message) => `Saved: ${message.body}`)
     expect(said).toEqual({ status: 200, body: '<?xml version="1.0" encoding="UTF-8"?><Response><Message>Saved: Move it &amp; retry &lt;now&gt;.</Message></Response>' })
+    const withPhoto = { ...params, NumMedia: '1' }
+    let photos = -1
+    await webhookResponse({ method: 'POST', signature: twilioSignatureFor('token-1', url, withPhoto), params: withPhoto }, check, async (message) => {
+      photos = message.photos
+      return null
+    })
+    expect(photos).toBe(1)
     const silent = await webhookResponse({ method: 'POST', signature, params }, check, async () => null)
     expect(silent.body).toBe('<?xml version="1.0" encoding="UTF-8"?><Response></Response>')
   })

@@ -30,7 +30,7 @@ export const textExpert = onDocumentCreated(
     const question = event.data?.data()
     if (!question) return
     const client = twilio(TWILIO_ACCOUNT_SID.value(), TWILIO_AUTH_TOKEN.value())
-    const from = TWILIO_FROM.value().startsWith('whatsapp:') ? TWILIO_FROM.value() : whatsappAddress(TWILIO_FROM.value())
+    const from = TWILIO_FROM.value().toLowerCase().startsWith('whatsapp:') ? TWILIO_FROM.value() : whatsappAddress(TWILIO_FROM.value())
     const outcome = await alertForQuestion(getFirestore(), event.params.questionId, question, {
       nowMs: Date.now(),
       siteUrl: SITE_URL.value(),

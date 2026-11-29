@@ -209,9 +209,10 @@ who answers for the demo skill, as `demoExpertId`. Set it in the Firebase consol
 For now it uses Twilio's WhatsApp sandbox (`whatsapp:+14155238886`, the default
 `TWILIO_FROM`). The sandbox's own rules apply: each expert joins it from their phone by
 sending `join <code>`, a join lasts 3 days, and a free form message reaches the expert only
-within 24 hours of their last message to the sandbox. Send it a message (any words) while
-no question is open to start that window; with nothing open, the reply is only "There is no
-open question to answer right now."
+within 24 hours of their last message to the sandbox. To start that window, the expert
+sends the word `Surtrix`: it is never taken as an answer, and the reply is "You will get
+Surtrix questions here for the next 24 hours." A reply with a photo is not saved; the expert
+opens the link to answer with a photo.
 
 Setting it up once, as the owner account:
 

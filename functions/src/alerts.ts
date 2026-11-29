@@ -7,6 +7,7 @@ import {
   alertText,
   isActive,
   isKeyword,
+  isReadyWord,
   isStepId,
   MOST_TEXTS_A_LEARNER_A_DAY,
   nextCount,
@@ -48,7 +49,7 @@ async function skillExpert(db: Firestore, skillId: string, creatorId: string, de
   return expert.exists ? expertId : null
 }
 
-// Texts the skill's expert about a new question, at most once per question and at most
+// Messages the skill's expert about a new question, at most once per question and at most
 // MOST_TEXTS_A_DAY a day per expert, unless the switch is off, the expert was on the
 // dashboard in the last 2 minutes, or they saved no number.
 export async function alertForQuestion(
@@ -80,7 +81,7 @@ export async function alertForQuestion(
   const alertRef = db.doc(`alerts/${questionId}`)
   const countRef = db.doc(`alertCounts/${expertId}`)
   const learnerCountRef = db.doc(`learnerAlertCounts/${learnerId || 'unknown'}`)
-  // One transaction, so a trigger delivered twice texts once and the daily counts hold.
+  // One transaction, so a trigger delivered twice messages once and the daily counts hold.
   const claimed = await db.runTransaction(async (tx) => {
     const [alert, counted, learnerCounted] = await Promise.all([tx.get(alertRef), tx.get(countRef), tx.get(learnerCountRef)])
     if (alert.exists) return 'already' as const
@@ -113,7 +114,7 @@ export async function alertForQuestion(
     await alertRef.update({ status: 'sent', sid, sentAt: Timestamp.fromMillis(deps.nowMs) })
     return 'sent'
   } catch (e) {
-    // Not thrown again: a retried trigger must not text twice, and the dashboard still has it.
+    // Not thrown again: a retried trigger must not message twice, and the dashboard still has it.
     await alertRef.update({ status: 'failed', error: e instanceof Error ? e.message.slice(0, 500) : 'unknown' })
     return 'failed'
   }
@@ -123,7 +124,7 @@ export async function alertForQuestion(
 // under its step, as the dashboard does (replyToQuestion in src/experts.ts). Returns the
 // words texted back, or null to text nothing back: to a number no expert saved (every text
 // back costs money) and to Twilio's opt out and help words, which are never an answer.
-export async function answerByText(db: Firestore, message: { from: string; body: string }, nowMs: number): Promise<string | null> {
+export async function answerByText(db: Firestore, message: { from: string; body: string; photos?: number }, nowMs: number): Promise<string | null> {
   if (isKeyword(message.body)) return null
   // WhatsApp senders come as whatsapp:+15551234567.
   const phone = phoneOfAddress(message.from)
@@ -133,6 +134,9 @@ export async function answerByText(db: Firestore, message: { from: string; body:
   const expertId = owners.docs[0]!.id
   const expertName = text((await db.doc(`experts/${expertId}`).get()).get('name')).trim()
   if (!expertName) return null
+  if (isReadyWord(message.body)) return REPLY_WORDS.ready
+  // A photo can not be stored from WhatsApp here; its caption alone is not the answer.
+  if ((message.photos ?? 0) > 0) return REPLY_WORDS.photo
 
   const sent = await db.collection('alerts').where('expertId', '==', expertId).where('status', '==', 'sent').get()
   const alerts: SentAlert[] = sent.docs.map((d) => ({ questionId: d.id, ref: text(d.get('ref')), sentAtMs: millis(d.get('sentAt')) ?? 0 }))

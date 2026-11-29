@@ -176,6 +176,13 @@ describe("saving the expert's reply by text", () => {
     expect((await alert('q-8', { ...question(), stepId: 'step-2/answers/x' })).outcome).toBe('no-skill')
   })
 
+  test('the word Surtrix starts the WhatsApp window and is never an answer; a photo reply is not saved', async () => {
+    await alert()
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: ' surtrix. ' }, NOW + 10_000)).toBe(REPLY_WORDS.ready)
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: 'Row 10, see photo', photos: 1 }, NOW + 20_000)).toBe(REPLY_WORDS.photo)
+    expect((await db.doc('questions/q-1').get()).get('status')).toBe('open')
+  })
+
   test("Twilio's opt out words and a number no expert saved get no answer and no text back", async () => {
     await alert()
     expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: 'STOP' }, NOW)).toBeNull()

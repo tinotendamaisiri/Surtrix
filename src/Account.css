@@ -1,0 +1,87 @@
+/* Optional learner accounts (#116): the signed in name, and the dialog asked before
+   switching accounts. The pills themselves use each page's own pill class. */
+.acct-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.acct-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  color: #f4efe6;
+}
+
+.acct-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(8, 6, 4, 0.72);
+}
+
+.acct-dialog {
+  box-sizing: border-box;
+  width: min(460px, 100%);
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 236, 205, 0.14);
+  background: #1a1510;
+  color: #f4efe6;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.acct-dialog h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.acct-dialog p {
+  margin: 0;
+  line-height: 1.55;
+  color: #cfc6b8;
+}
+
+.acct-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.acct-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 236, 205, 0.22);
+  background: transparent;
+  color: #f4efe6;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.acct-btn.acct-primary {
+  border-color: #f9d440;
+  background: #f9d440;
+  color: #0b1e3c;
+}
+
+.acct-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.acct-btn:focus-visible {
+  outline: 2px solid #f9d440;
+  outline-offset: 3px;
+}

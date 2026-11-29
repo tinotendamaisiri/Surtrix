@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { GoogleSignInButton, useAccount } from './Account.tsx'
 import SafetyBadges from './SafetyBadges.tsx'
 import { CARD_BADGES } from './safety.ts'
 import { coachHash, editSkillHash } from './screenAddress.ts'
@@ -11,6 +12,15 @@ type State = { kind: 'loading' } | { kind: 'loaded'; skills: SkillSummary[] } | 
 // loads when the tab is opened.
 export default function MySkills() {
   const [state, setState] = useState<State>({ kind: 'loading' })
+  const account = useAccount()
+  // A guest's skills live in this browser only (#116).
+  const keep =
+    account.state === 'guest' ? (
+      <div className="skills-mine-keep">
+        <p>Sign in to keep your skills on any device.</p>
+        <GoogleSignInButton className="skills-btn skills-btn-gold">Sign in with Google</GoogleSignInButton>
+      </div>
+    ) : null
 
   useEffect(() => {
     let onScreen = true
@@ -32,15 +42,20 @@ export default function MySkills() {
   }
   if (state.skills.length === 0) {
     return (
-      <div className="skills-mine-empty">
-        <p className="skills-mine-note">You have not saved a skill yet.</p>
-        <a className="skills-btn skills-btn-primary" href="#new-skill">
-          Create a skill
-        </a>
-      </div>
+      <>
+        {keep}
+        <div className="skills-mine-empty">
+          <p className="skills-mine-note">You have not saved a skill yet.</p>
+          <a className="skills-btn skills-btn-primary" href="#new-skill">
+            Create a skill
+          </a>
+        </div>
+      </>
     )
   }
   return (
+    <>
+    {keep}
     <ul className="skills-grid skills-mine">
       {state.skills.map((skill) => (
         <li key={skill.id}>
@@ -65,5 +80,6 @@ export default function MySkills() {
         </li>
       ))}
     </ul>
+    </>
   )
 }

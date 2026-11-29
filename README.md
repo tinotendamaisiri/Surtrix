@@ -200,7 +200,8 @@ the step, the question and a link that opens the question on `#expert`. The expe
 reply to the text to answer, or open the link to answer with a photo. The code is in
 `functions/src`; Firestore holds the switch (`settings/phoneAlerts`), each expert's number
 (`expertPhones/{userId}`, readable only by that expert and the server), the dashboard mark
-(`expertPresence/{userId}`), and the texts sent (`alerts`, `alertCounts`, server only).
+(`expertPresence/{userId}`), and the texts sent and counted (`alerts`, `alertCounts`,
+`learnerAlertCounts`, server only).
 
 It is off unless `settings/phoneAlerts` has `on: true`. That document also names the expert
 who answers for the demo skill, as `demoExpertId`. Set it in the Firebase console.

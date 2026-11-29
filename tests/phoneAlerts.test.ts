@@ -3,6 +3,7 @@ import {
   ACTIVE_WINDOW_MS,
   alertText,
   isActive,
+  isKeyword,
   MOST_TEXTS_A_DAY,
   nextCount,
   normalizePhone,
@@ -11,7 +12,7 @@ import {
   refFor,
   replyCandidates,
 } from '../functions/src/alertRules.ts'
-import { isFromTwilio, twilioSignatureFor } from '../functions/src/twilioSignature.ts'
+import { isFromTwilio, twilioSignatureFor, webhookResponse } from '../functions/src/twilioSignature.ts'
 import { phoneProblem } from '../src/expertPhone.ts'
 
 describe('phone alert rules (#129)', () => {
@@ -64,7 +65,7 @@ describe('phone alert rules (#129)', () => {
         'Reply to this text to answer (start with #K7P2 if several are open), or answer with a photo: https://surtrix.com/#expert/q/q%201',
     )
     expect(words).not.toMatch(/[\u2013\u2014]/)
-    const long = alertText({ skillTitle: 'S'.repeat(200), stepNumber: 1, stepTitle: 'T', question: 'Q'.repeat(500) }, 'K7P2', 'https://surtrix.com/#expert/q/x')
+    const long = alertText({ skillTitle: 'S'.repeat(200), stepNumber: 40, stepTitle: 'T'.repeat(200), question: 'Q'.repeat(500) }, 'K7P2', 'https://surtrix.com/#expert/q/AbCdEfGhIjKlMnOpQrSt')
     // At most three text message parts (153 characters each), however long the skill or question.
     expect(long.length).toBeLessThanOrEqual(3 * 153)
   })
@@ -74,6 +75,11 @@ describe('phone alert rules (#129)', () => {
     expect(parseReply('Move the LED one row down.')).toEqual({ ref: null, text: 'Move the LED one row down.' })
     expect(parseReply('  #K7P2  ')).toEqual({ ref: 'K7P2', text: '' })
     expect(parseReply('#K7P2X wait')).toEqual({ ref: null, text: '#K7P2X wait' })
+  })
+
+  test("Twilio's opt out and help words are never an answer", () => {
+    for (const word of ['STOP', 'stop', ' Stop. ', 'HELP', 'unsubscribe', 'START']) expect(isKeyword(word), word).toBe(true)
+    for (const words of ['Stop the power first.', 'Help them move the LED.', 'yes, row 10']) expect(isKeyword(words), words).toBe(false)
   })
 
   test('a reply answers the question its reference names, else the newest of the last day', () => {
@@ -104,5 +110,31 @@ describe("the reply webhook's Twilio signature (#129)", () => {
     expect(isFromTwilio('token-1', signature, url, { ...params, Body: 'Something else.' })).toBe(false)
     expect(isFromTwilio('token-1', undefined, url, params)).toBe(false)
     expect(isFromTwilio('', signature, url, params)).toBe(false)
+  })
+})
+
+describe('the reply webhook (#129)', () => {
+  const url = 'https://us-central1-surtrix-50d22.cloudfunctions.net/textReply'
+  const params = { From: '+15551234567', Body: 'Move it & retry <now>.' }
+  const signature = twilioSignatureFor('token-1', url, params)
+  const check = { authToken: 'token-1', url }
+
+  test('an unsigned, wrongly signed or GET request is refused before anything is read', async () => {
+    let asked = 0
+    const answer = async () => {
+      asked += 1
+      return 'x'
+    }
+    expect(await webhookResponse({ method: 'POST', signature: undefined, params }, check, answer)).toEqual({ status: 403, body: 'Forbidden' })
+    expect((await webhookResponse({ method: 'POST', signature: 'bad', params }, check, answer)).status).toBe(403)
+    expect((await webhookResponse({ method: 'GET', signature, params }, check, answer)).status).toBe(403)
+    expect(asked).toBe(0)
+  })
+
+  test("a signed request texts back the answer's words, escaped, or nothing", async () => {
+    const said = await webhookResponse({ method: 'POST', signature, params }, check, async (message) => `Saved: ${message.body}`)
+    expect(said).toEqual({ status: 200, body: '<?xml version="1.0" encoding="UTF-8"?><Response><Message>Saved: Move it &amp; retry &lt;now&gt;.</Message></Response>' })
+    const silent = await webhookResponse({ method: 'POST', signature, params }, check, async () => null)
+    expect(silent.body).toBe('<?xml version="1.0" encoding="UTF-8"?><Response></Response>')
   })
 })

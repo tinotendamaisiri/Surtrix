@@ -5,6 +5,8 @@ import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import {
   alertText,
   isActive,
+  isKeyword,
+  MOST_TEXTS_A_LEARNER_A_DAY,
   nextCount,
   normalizePhone,
   parseReply,
@@ -23,7 +25,7 @@ export const DEMO_SKILL_ID = 'sample-led'
 // Sends one text and returns its id. Throws when Twilio refuses it.
 export type Sender = (to: string, body: string) => Promise<string>
 
-export type AlertOutcome = 'off' | 'no-expert' | 'active' | 'no-phone' | 'already' | 'limit' | 'sent' | 'failed'
+export type AlertOutcome = 'off' | 'no-skill' | 'no-expert' | 'active' | 'no-phone' | 'already' | 'limit' | 'sent' | 'failed'
 
 function text(value: unknown): string {
   return typeof value === 'string' ? value : ''
@@ -35,9 +37,8 @@ function millis(value: unknown): number | null {
 
 // The expert who answers for a skill: its creator when an expert, or for the demo skill the
 // expert the switch names.
-async function skillExpert(db: Firestore, skillId: string, demoExpertId: string): Promise<string | null> {
-  const skill = await db.doc(`skills/${skillId}`).get()
-  const expertId = skillId === DEMO_SKILL_ID ? demoExpertId : text(skill.get('creatorId'))
+async function skillExpert(db: Firestore, skillId: string, creatorId: string, demoExpertId: string): Promise<string | null> {
+  const expertId = skillId === DEMO_SKILL_ID ? demoExpertId : creatorId
   if (!expertId) return null
   const expert = await db.doc(`experts/${expertId}`).get()
   return expert.exists ? expertId : null
@@ -54,7 +55,15 @@ export async function alertForQuestion(
 ): Promise<AlertOutcome> {
   const settings = await db.doc('settings/phoneAlerts').get()
   if (settings.get('on') !== true) return 'off'
-  const expertId = await skillExpert(db, text(question.skillId), text(settings.get('demoExpertId')))
+  // The text names the skill and step as saved, never as the learner's question wrote them,
+  // and only for a skill and step that exist and that this learner can open.
+  const skillId = text(question.skillId)
+  const learnerId = text(question.learnerId)
+  const skill = skillId ? await db.doc(`skills/${skillId}`).get() : null
+  const step = skill?.exists ? await db.doc(`skills/${skillId}/steps/${text(question.stepId)}`).get() : null
+  const readable = skillId === DEMO_SKILL_ID || skill?.get('published') === true || (learnerId !== '' && skill?.get('creatorId') === learnerId)
+  if (!skill?.exists || !step?.exists || !readable) return 'no-skill'
+  const expertId = await skillExpert(db, skillId, text(skill.get('creatorId')), text(settings.get('demoExpertId')))
   if (!expertId) return 'no-expert'
   const presence = await db.doc(`expertPresence/${expertId}`).get()
   if (isActive(millis(presence.get('lastActiveAt')), deps.nowMs)) return 'active'
@@ -64,18 +73,20 @@ export async function alertForQuestion(
   const ref = refFor(questionId)
   const alertRef = db.doc(`alerts/${questionId}`)
   const countRef = db.doc(`alertCounts/${expertId}`)
-  // One transaction, so a trigger delivered twice texts once and the daily count holds.
+  const learnerCountRef = db.doc(`learnerAlertCounts/${learnerId || 'unknown'}`)
+  // One transaction, so a trigger delivered twice texts once and the daily counts hold.
   const claimed = await db.runTransaction(async (tx) => {
-    const [alert, counted] = await Promise.all([tx.get(alertRef), tx.get(countRef)])
+    const [alert, counted, learnerCounted] = await Promise.all([tx.get(alertRef), tx.get(countRef), tx.get(learnerCountRef)])
     if (alert.exists) return 'already' as const
-    const previous = counted.exists ? (counted.data() as TextCount) : null
-    const next = nextCount(previous, deps.nowMs)
+    const next = nextCount(counted.exists ? (counted.data() as TextCount) : null, deps.nowMs)
+    const learnerNext = nextCount(learnerCounted.exists ? (learnerCounted.data() as TextCount) : null, deps.nowMs, MOST_TEXTS_A_LEARNER_A_DAY)
     const base = { questionId, expertId, ref, createdAt: Timestamp.fromMillis(deps.nowMs) }
-    if (!next) {
+    if (!next || !learnerNext) {
       tx.set(alertRef, { ...base, status: 'limit' })
       return 'limit' as const
     }
     tx.set(countRef, next)
+    tx.set(learnerCountRef, learnerNext)
     tx.set(alertRef, { ...base, status: 'sending' })
     return 'claimed' as const
   })
@@ -83,9 +94,9 @@ export async function alertForQuestion(
 
   const body = alertText(
     {
-      skillTitle: text(question.skillTitle),
-      stepNumber: typeof question.stepNumber === 'number' ? question.stepNumber : 0,
-      stepTitle: text(question.stepTitle),
+      skillTitle: text(skill.get('title')),
+      stepNumber: typeof step.get('number') === 'number' ? (step.get('number') as number) : 0,
+      stepTitle: text(step.get('title')),
       question: text(question.question),
     },
     ref,
@@ -104,15 +115,17 @@ export async function alertForQuestion(
 
 // Saves an expert's reply by text as their answer: on the question, and as a saved answer
 // under its step, as the dashboard does (replyToQuestion in src/experts.ts). Returns the
-// words texted back.
-export async function answerByText(db: Firestore, message: { from: string; body: string }, nowMs: number): Promise<string> {
+// words texted back, or null to text nothing back: to a number no expert saved (every text
+// back costs money) and to Twilio's opt out and help words, which are never an answer.
+export async function answerByText(db: Firestore, message: { from: string; body: string }, nowMs: number): Promise<string | null> {
+  if (isKeyword(message.body)) return null
   const phone = normalizePhone(message.from)
   const owners = phone ? await db.collection('expertPhones').where('phone', '==', phone).limit(2).get() : null
   // A number saved by two accounts is nobody's for certain, so it answers nothing.
-  if (!owners || owners.size !== 1) return REPLY_WORDS.unknownNumber
+  if (!owners || owners.size !== 1) return null
   const expertId = owners.docs[0]!.id
   const expertName = text((await db.doc(`experts/${expertId}`).get()).get('name')).trim()
-  if (!expertName) return REPLY_WORDS.unknownNumber
+  if (!expertName) return null
 
   const { ref, text: answer } = parseReply(message.body)
   if (!answer) return REPLY_WORDS.empty
@@ -120,7 +133,14 @@ export async function answerByText(db: Firestore, message: { from: string; body:
 
   const sent = await db.collection('alerts').where('expertId', '==', expertId).where('status', '==', 'sent').get()
   const alerts: SentAlert[] = sent.docs.map((d) => ({ questionId: d.id, ref: text(d.get('ref')), sentAtMs: millis(d.get('sentAt')) ?? 0 }))
-  const candidates = replyCandidates(alerts, ref, nowMs)
+  let candidates = replyCandidates(alerts, ref, nowMs)
+  if (!ref) {
+    // With no reference, only one open question may take the reply: with several, the
+    // expert is asked which, so no learner gets an answer meant for another.
+    const open = await Promise.all(candidates.map(async (id) => ((await db.doc(`questions/${id}`).get()).get('status') === 'open' ? id : null)))
+    candidates = open.filter((id): id is string => id !== null)
+    if (candidates.length > 1) return REPLY_WORDS.whichOne
+  }
   if (candidates.length === 0) return REPLY_WORDS.nothingOpen
 
   for (const questionId of candidates) {

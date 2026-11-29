@@ -154,8 +154,8 @@ service cloud.firestore {
     }
 
     // Phone alerts (#129). The switch, settings/phoneAlerts: read by anyone signed in, set
-    // only with the owner's credentials. Texts sent and counted (alerts, alertCounts) are the
-    // server's alone, closed by the last rule above.
+    // only with the owner's credentials. Texts sent and counted (alerts, alertCounts,
+    // learnerAlertCounts) are the server's alone, closed by the last rule above.
     match /settings/{settingId} {
       allow read: if signedIn();
     }

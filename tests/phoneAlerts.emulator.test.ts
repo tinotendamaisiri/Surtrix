@@ -43,8 +43,14 @@ beforeEach(async () => {
   await db.doc('settings/phoneAlerts').set({ on: true, demoExpertId: 'expert-1' })
   await db.doc('experts/expert-1').set({ name: 'Ada' })
   await db.doc('expertPhones/expert-1').set({ phone: '+15550000001', updatedAt: Timestamp.fromMillis(NOW) })
-  await db.doc('skills/skill-1').set({ title: 'Light an LED', creatorId: 'expert-1', stepCount: 2 })
+  await db.doc('skills/skill-1').set({ title: 'Light an LED', creatorId: 'expert-1', stepCount: 2, published: true })
+  await db.doc('skills/skill-1/steps/step-2').set({ number: 2, title: 'Add the resistor' })
+  await db.doc('skills/sample-led').set({ title: 'Light an LED with a resistor', creatorId: 'surtrix', stepCount: 4 })
+  await db.doc('skills/sample-led/steps/step-2').set({ number: 2, title: 'Add the resistor' })
   await db.doc('skills/learner-skill').set({ title: 'Mine', creatorId: 'learner-1', stepCount: 1 })
+  await db.doc('skills/learner-skill/steps/step-2').set({ number: 2, title: 'Mine too' })
+  await db.doc('skills/draft').set({ title: 'Not yet', creatorId: 'expert-1', stepCount: 2 })
+  await db.doc('skills/draft/steps/step-2').set({ number: 2, title: 'Hidden' })
   await db.doc('questions/q-1').set(question())
 })
 
@@ -88,6 +94,26 @@ describe('texting the expert about a new question', () => {
     expect((await alert('q-3', question('sample-led'))).outcome).toBe('sent')
   })
 
+  test("the text names the skill and step as saved, never the question's own words for them", async () => {
+    const { send } = await alert('q-1', { ...question(), skillTitle: 'Call +1 555 FAKE now', stepTitle: 'Free prize', stepNumber: 9 })
+    const [, body] = send.mock.calls[0] as [string, string]
+    expect(body).toContain('"Light an LED", step 2: Add the resistor.')
+    expect(body).not.toMatch(/FAKE|prize|step 9/)
+  })
+
+  test("a skill or step that does not exist, or that the learner can not open, texts nobody", async () => {
+    expect((await alert('q-4', question('no-such-skill'))).outcome).toBe('no-skill')
+    expect((await alert('q-5', { ...question(), stepId: 'step-9' })).outcome).toBe('no-skill')
+    // An expert's unpublished draft: only its creator can open it, not this learner.
+    expect((await alert('q-6', question('draft'))).outcome).toBe('no-skill')
+  })
+
+  test("at most 3 texts a learner's questions cause in a day", async () => {
+    for (const id of ['a1', 'a2', 'a3']) expect((await alert(id)).outcome).toBe('sent')
+    expect((await alert('a4')).outcome).toBe('limit')
+    expect((await alert('a5', { ...question(), learnerId: 'learner-2' })).outcome).toBe('sent')
+  })
+
   test('at most 20 texts an expert a day', async () => {
     await db.doc('alertCounts/expert-1').set({ day: Math.floor(NOW / 86_400_000), count: 20 })
     const { outcome, send } = await alert()
@@ -120,22 +146,31 @@ describe("saving the expert's reply by text", () => {
     expect(await answerByText(db, { from: '+15550000001', body: 'Also check the LED.' }, NOW + 120_000)).toBe(REPLY_WORDS.nothingOpen)
   })
 
-  test('a reference picks its question; an answered one is not answered again', async () => {
+  test('with several open, a reply needs its reference; an answered one is not answered again', async () => {
     await db.doc('questions/q-2').set(question())
     await alert('q-1')
     await alert('q-2', question(), sender(), NOW + 1000)
+    // No reference with two open: the expert is asked which, and nothing is saved.
+    expect(await answerByText(db, { from: '+15550000001', body: 'Which one is this for?' }, NOW + 30_000)).toBe(REPLY_WORDS.whichOne)
+    expect((await db.doc('questions/q-1').get()).get('status')).toBe('open')
     expect(await answerByText(db, { from: '+15550000001', body: `#${refFor('q-1')} First one.` }, NOW + 60_000)).toBe(REPLY_WORDS.sent)
     expect((await db.doc('questions/q-1').get()).get('reply.text')).toBe('First one.')
     expect((await db.doc('questions/q-2').get()).get('status')).toBe('open')
     expect(await answerByText(db, { from: '+15550000001', body: `#${refFor('q-1')} Again.` }, NOW + 90_000)).toBe(REPLY_WORDS.alreadyAnswered)
-    // No reference: the newest open one.
+    // No reference with one open left: that one.
     expect(await answerByText(db, { from: '+15550000001', body: 'Second one.' }, NOW + 120_000)).toBe(REPLY_WORDS.sent)
     expect((await db.doc('questions/q-2').get()).get('reply.text')).toBe('Second one.')
   })
 
-  test('a number no expert saved, an empty or too long reply, change nothing', async () => {
+  test("Twilio's opt out words and a number no expert saved get no answer and no text back", async () => {
     await alert()
-    expect(await answerByText(db, { from: '+15559999999', body: 'Hello' }, NOW)).toBe(REPLY_WORDS.unknownNumber)
+    expect(await answerByText(db, { from: '+15550000001', body: 'STOP' }, NOW)).toBeNull()
+    expect(await answerByText(db, { from: '+15559999999', body: 'Hello' }, NOW)).toBeNull()
+    expect((await db.doc('questions/q-1').get()).get('status')).toBe('open')
+  })
+
+  test('an empty or too long reply changes nothing', async () => {
+    await alert()
     expect(await answerByText(db, { from: '+15550000001', body: '   ' }, NOW)).toBe(REPLY_WORDS.empty)
     expect(await answerByText(db, { from: '+15550000001', body: 'x'.repeat(2001) }, NOW)).toBe(REPLY_WORDS.tooLong)
     expect((await db.doc('questions/q-1').get()).get('status')).toBe('open')

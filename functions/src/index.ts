@@ -7,7 +7,7 @@ import { onRequest } from 'firebase-functions/v2/https'
 import twilio from 'twilio'
 import { getFirestore, initializeApp } from './admin.ts'
 import { alertForQuestion, answerByText } from './alerts.ts'
-import { isFromTwilio } from './twilioSignature.ts'
+import { webhookResponse } from './twilioSignature.ts'
 
 initializeApp()
 
@@ -42,22 +42,18 @@ export const textExpert = onDocumentCreated(
   },
 )
 
-function xml(words: string): string {
-  return words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
 export const textReply = onRequest({ region: REGION, secrets: [TWILIO_AUTH_TOKEN], maxInstances: 2 }, async (req, res) => {
   const params = (req.body ?? {}) as Record<string, unknown>
-  if (req.method !== 'POST' || !isFromTwilio(TWILIO_AUTH_TOKEN.value(), req.get('X-Twilio-Signature'), REPLY_URL.value(), params)) {
-    logger.warn('Refused a reply webhook request without a valid Twilio signature')
-    res.status(403).send('Forbidden')
-    return
-  }
-  const settings = await getFirestore().doc('settings/phoneAlerts').get()
-  const words =
-    settings.get('on') === true
-      ? await answerByText(getFirestore(), { from: String(params.From ?? ''), body: String(params.Body ?? '') }, Date.now())
-      : 'Surtrix phone alerts are off right now. Answer on the expert dashboard.'
-  logger.info('Reply by text', { messageSid: String(params.MessageSid ?? ''), words })
-  res.type('text/xml').send(`<?xml version="1.0" encoding="UTF-8"?><Response><Message>${xml(words)}</Message></Response>`)
+  const reply = await webhookResponse(
+    { method: req.method, signature: req.get('X-Twilio-Signature'), params },
+    { authToken: TWILIO_AUTH_TOKEN.value(), url: REPLY_URL.value() },
+    async (message) => {
+      // Off: nothing is saved and nothing is texted back.
+      const settings = await getFirestore().doc('settings/phoneAlerts').get()
+      return settings.get('on') === true ? answerByText(getFirestore(), message, Date.now()) : null
+    },
+  )
+  if (reply.status !== 200) logger.warn('Refused a reply webhook request without a valid Twilio signature')
+  else logger.info('Reply by text', { messageSid: String(params.MessageSid ?? ''), answered: reply.body.includes('<Message>') })
+  res.status(reply.status).type(reply.status === 200 ? 'text/xml' : 'text/plain').send(reply.body)
 })

@@ -101,7 +101,11 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
         savedPhone.current = saved
         setPhone((typed) => typed || saved)
       },
-      (e) => console.error('Could not load your mobile number', e),
+      (e) => {
+        // Unknown: a number typed now is saved, rather than quietly never.
+        console.error('Could not load your mobile number', e)
+        savedPhone.current = ''
+      },
     )
   }, [expertId, alertsOn])
   const expert = status.state === 'expert' ? status : null

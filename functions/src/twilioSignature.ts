@@ -12,3 +12,20 @@ export function isFromTwilio(authToken: string, signature: string | undefined, u
 export function twilioSignatureFor(authToken: string, url: string, params: Record<string, string>): string {
   return twilio.getExpectedTwilioSignature(authToken, url, params)
 }
+
+export type WebhookRequest = { method: string; signature: string | undefined; params: Record<string, unknown> }
+
+// The reply webhook's answer to one request: 403 unless signed by Twilio, else the TwiML that
+// texts back answer's words, or nothing when answer gives none.
+export async function webhookResponse(
+  request: WebhookRequest,
+  check: { authToken: string; url: string },
+  answer: (message: { from: string; body: string }) => Promise<string | null>,
+): Promise<{ status: number; body: string }> {
+  if (request.method !== 'POST' || !isFromTwilio(check.authToken, request.signature, check.url, request.params)) {
+    return { status: 403, body: 'Forbidden' }
+  }
+  const words = await answer({ from: String(request.params.From ?? ''), body: String(request.params.Body ?? '') })
+  const message = words === null ? '' : `<Message>${words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</Message>`
+  return { status: 200, body: `<?xml version="1.0" encoding="UTF-8"?><Response>${message}</Response>` }
+}

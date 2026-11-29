@@ -7,6 +7,10 @@ export const ACTIVE_WINDOW_MS = 2 * 60 * 1000
 // Texts sent to one expert in one UTC day, at most.
 export const MOST_TEXTS_A_DAY = 20
 
+// Texts one learner's questions can cause in one UTC day, at most, so nobody can use up an
+// expert's texts by asking again and again.
+export const MOST_TEXTS_A_LEARNER_A_DAY = 3
+
 // The longest answer, the same as the dashboard's (REPLY_MAX_LENGTH in src/experts.ts).
 export const REPLY_MAX_LENGTH = 2000
 
@@ -30,11 +34,11 @@ export function utcDay(ms: number): number {
 
 export type TextCount = { day: number; count: number }
 
-// The expert's count after one more text, or null when today's limit is reached.
-export function nextCount(previous: TextCount | null, nowMs: number): TextCount | null {
+// The count after one more text, or null when today's limit (most) is reached.
+export function nextCount(previous: TextCount | null, nowMs: number, most = MOST_TEXTS_A_DAY): TextCount | null {
   const day = utcDay(nowMs)
   const count = previous && previous.day === day ? previous.count + 1 : 1
-  return count > MOST_TEXTS_A_DAY ? null : { day, count }
+  return count > most ? null : { day, count }
 }
 
 // Letters and digits that can not be mistaken for each other on a small screen.
@@ -68,8 +72,8 @@ export type AlertQuestion = { skillTitle: string; stepNumber: number; stepTitle:
 // The text an expert gets: what the learner is doing, their question, and how to answer.
 export function alertText(question: AlertQuestion, ref: string, link: string): string {
   return [
-    `Surtrix: a learner needs help with "${clip(question.skillTitle, 60)}", step ${question.stepNumber}: ${clip(question.stepTitle, 60)}.`,
-    `They asked: "${clip(question.question, 160)}"`,
+    `Surtrix: a learner needs help with "${clip(question.skillTitle, 40)}", step ${question.stepNumber}: ${clip(question.stepTitle, 40)}.`,
+    `They asked: "${clip(question.question, 140)}"`,
     `Reply to this text to answer (start with #${ref} if several are open), or answer with a photo: ${link}`,
   ].join('\n')
 }
@@ -93,6 +97,14 @@ export function replyCandidates(alerts: readonly SentAlert[], ref: string | null
     .map((a) => a.questionId)
 }
 
+// Words Twilio keeps for opting out of texts and for help (it answers them itself): never
+// an answer, and never answered.
+const KEYWORDS = new Set(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT', 'START', 'UNSTOP', 'YES', 'HELP', 'INFO', 'OPTOUT', 'REVOKE'])
+
+export function isKeyword(body: string): boolean {
+  return KEYWORDS.has(body.trim().replace(/[.!]+$/, '').toUpperCase())
+}
+
 // What the expert's reply gets back, by text.
 export const REPLY_WORDS = {
   sent: 'Thanks, your answer was sent to the learner.',
@@ -101,4 +113,5 @@ export const REPLY_WORDS = {
   tooLong: `Keep your answer under ${REPLY_MAX_LENGTH} characters.`,
   nothingOpen: 'There is no open question to answer. Open Surtrix to see the questions.',
   alreadyAnswered: 'That question was already answered.',
+  whichOne: 'Several questions are open. Start your reply with the reference from the text, like #K7P2.',
 } as const

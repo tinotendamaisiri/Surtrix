@@ -94,8 +94,8 @@ internals.
   the one that applies.
 * Firestore: `skills`, `skills/{id}/steps`, `questions`,
   `skills/{id}/steps/{stepId}/answers` (saved expert answers) and `experts`, plus for
-  phone alerts `settings`, `expertPhones`, `expertPresence`, `alerts` and
-  `alertCounts`. The shapes are in the Contracts section of the build plan.
+  phone alerts `settings`, `expertPhones`, `expertPresence`, `alerts`, `alertCounts`
+  and `learnerAlertCounts`. The shapes are in the Contracts section of the build plan.
 
 ## Brand
 

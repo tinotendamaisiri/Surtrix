@@ -25,10 +25,19 @@ export function screenFromHash(hash: string): ScreenAddress {
   const coach = /^#coach\/([^/]+)$/.exec(hash)
   if (coach) return { screen: 'coach', skillId: coach[1] }
   const asked = /^#expert\/q\/([^/]+)$/.exec(hash)
-  if (asked) return { screen: 'expert', questionId: decodeURIComponent(asked[1]) }
+  if (asked) return { screen: 'expert', questionId: decoded(asked[1]) }
   const editing = /^#edit-skill\/([^/]+)$/.exec(hash)
   if (editing) return { screen: 'edit-skill', skillId: editing[1] }
   return { screen: 'home' }
+}
+
+// A part of the address as written, when it is not valid percent encoding.
+function decoded(part: string): string {
+  try {
+    return decodeURIComponent(part)
+  } catch {
+    return part
+  }
 }
 
 export function coachHash(skillId: string): string {

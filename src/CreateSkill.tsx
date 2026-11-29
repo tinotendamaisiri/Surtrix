@@ -85,13 +85,14 @@ function documentType(file: File): string {
 
 export default function CreateSkill({ skillId }: { skillId?: string }) {
   const [status, setStatus] = useState<ExpertStatus>({ state: 'checking' })
+  const [checkFailed, setCheckFailed] = useState(false)
   const expert = status.state === 'expert' ? status : null
   useEffect(
     () =>
       watchExpertStatus(setStatus, (e) => {
-        // The save buttons wait for the check, so a failed check falls back to the learner's.
+        // The save buttons wait for the check; a failed check shows a message instead.
         console.error('Could not check the expert account', e)
-        setStatus({ state: 'signed-out' })
+        setCheckFailed(true)
       }),
     [],
   )
@@ -438,7 +439,9 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
         </div>
         <div className="cs-save">
           {/* No save button until the account is known, so an expert never gets the learner's (#118). */}
-          {status.state === 'checking' ? null : expert ? (
+          {checkFailed ? (
+            <p className="xd-error">Could not check your account. Reload the page to try again.</p>
+          ) : status.state === 'checking' ? null : expert ? (
             <>
               <button type="button" className="xd-btn" onClick={() => save(false)} disabled={saving !== null}>
                 {saving === 'draft' ? 'Saving' : editing?.published ? 'Save and unpublish' : 'Save draft'}

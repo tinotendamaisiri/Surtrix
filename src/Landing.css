@@ -86,6 +86,23 @@ main.landing {
   background: rgba(249, 212, 64, 0.12);
 }
 
+/* Sign in with Google and Sign out (#116): buttons styled like the outline pills. */
+.landing .landing-pill-account {
+  border: 1px solid #4a3f33;
+  background: transparent;
+  color: #f4efe6;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.landing .landing-pill-account:hover {
+  border-color: #f9d440;
+  color: #f9d440;
+}
+
 .landing :focus-visible {
   outline: 2px solid #f9d440;
   outline-offset: 3px;
@@ -647,14 +664,18 @@ main.landing {
 .landing-steps {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  /* Six steps (#117): two rows of three, equally tall, so the second row's line sits
+     at the same height on its cards as the first row's. */
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
   gap: 20px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.landing-steps::before {
+.landing-steps::before,
+.landing-steps::after {
   content: '';
   position: absolute;
   left: 12%;
@@ -662,6 +683,11 @@ main.landing {
   top: 118px;
   height: 1px;
   background: linear-gradient(90deg, rgba(249, 212, 64, 0), rgba(249, 212, 64, 0.45), rgba(249, 212, 64, 0));
+}
+
+/* The second row starts half the gap below the middle. */
+.landing-steps::after {
+  top: calc(50% + 10px + 118px);
 }
 
 .landing-step {
@@ -975,7 +1001,8 @@ main.landing {
     grid-template-columns: 1fr;
   }
 
-  .landing-steps::before {
+  .landing-steps::before,
+  .landing-steps::after {
     display: none;
   }
 

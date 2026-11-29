@@ -55,9 +55,9 @@ if (import.meta.env.DEV) {
 
 let learnerSignIn: Promise<void> | null = null
 
-// Signs the learner in anonymously, once per page. The session is kept in the
-// browser, so a reload keeps the same learner. After a sign out (an expert leaving
-// #expert), the next call signs a learner in again.
+// Signs the learner in anonymously, once per page, unless someone is signed in already
+// (a learner or expert with Google, #116). The session is kept in the browser, so a
+// reload keeps the same learner. After a sign out, the next call makes a new guest.
 export function signInLearner(): Promise<void> {
   // A failed sign in is forgotten, so the next call tries again.
   learnerSignIn ??= (async () => {

@@ -80,7 +80,9 @@ service cloud.firestore {
       // (#106) rewrites them and removes the ones past the new step count.
       match /steps/{stepId} {
         allow read: if canReadSkill(skillId, skillData(skillId));
+        // Never the demo skill's steps, like the other skill rules (#118).
         allow create, update: if signedIn()
+          && skillId != 'sample-led'
           && skillAfter().creatorId == request.auth.uid
           && request.resource.data.keys().hasOnly(['number', 'title', 'instruction', 'parts', 'tools', 'doneWhen', 'badges'])
           && badgesFit(request.resource.data)

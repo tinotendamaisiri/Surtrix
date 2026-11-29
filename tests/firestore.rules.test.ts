@@ -502,6 +502,16 @@ describe('demo skill', () => {
     await assertFails(setDoc(doc(db, `skills/${DEMO_SKILL_ID}/steps/step-4`), { number: 4, ...step }))
   })
 
+  test('nobody writes a demo skill step, not even as its creator id (#118)', async () => {
+    await seed()
+    await testEnv.withSecurityRulesDisabled((context) =>
+      deleteDoc(doc(context.firestore(), `skills/${DEMO_SKILL_ID}/steps/step-4`)),
+    )
+    const db = testEnv.authenticatedContext('surtrix').firestore()
+    await assertFails(updateDoc(doc(db, `skills/${DEMO_SKILL_ID}/steps/step-1`), { title: 'Changed' }))
+    await assertFails(setDoc(doc(db, `skills/${DEMO_SKILL_ID}/steps/step-4`), { number: 4, ...step }))
+  })
+
   test('a learner reads the seeded answers on their steps, in the Contracts shape', async () => {
     await seed()
     const db = learner().firestore()

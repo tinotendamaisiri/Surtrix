@@ -203,6 +203,29 @@
   max-width: 560px;
   margin: 48px 0;
 }
+/* The account card before the dashboard (#120): centered across and down the space under
+   the header, its text and button centered inside. */
+.xd-signin {
+  display: flex;
+  flex-direction: column;
+  /* The visible height on phones, with or without the address bar. */
+  min-height: 100dvh;
+}
+.xd-signin .xd-signin-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-top: 32px;
+  padding-bottom: 32px;
+}
+.xd-signin .xd-account {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
 .xd-account h1 {
   margin: 10px 0;
   font-size: 28px;

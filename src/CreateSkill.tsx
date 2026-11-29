@@ -45,7 +45,9 @@ function spaced(items: readonly string[]): string[] {
   return items.map((item, i) => (i === 0 ? item.trim() : ` ${item.trim()}`))
 }
 type ToolPhoto = { url: string; blob?: Blob; bytes?: Uint8Array }
-type EditorTool = { name: string; alternative: string; photo: ToolPhoto | null }
+// id: kept for as long as the tool is on the page, so a photo still shrinking finds its tool
+// after tools above it are removed (#118).
+type EditorTool = { id: string; name: string; alternative: string; photo: ToolPhoto | null }
 
 let nextId = 0
 const newId = () => `a${++nextId}`
@@ -83,8 +85,17 @@ function documentType(file: File): string {
 
 export default function CreateSkill({ skillId }: { skillId?: string }) {
   const [status, setStatus] = useState<ExpertStatus>({ state: 'checking' })
+  const [checkFailed, setCheckFailed] = useState(false)
   const expert = status.state === 'expert' ? status : null
-  useEffect(() => watchExpertStatus(setStatus, (e) => console.error('Could not check the expert account', e)), [])
+  useEffect(
+    () =>
+      watchExpertStatus(setStatus, (e) => {
+        // The save buttons wait for the check; a failed check shows a message instead.
+        console.error('Could not check the expert account', e)
+        setCheckFailed(true)
+      }),
+    [],
+  )
 
   // 1 About the skill
   const [name, setName] = useState('')
@@ -148,6 +159,7 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
           (skill.tools ?? []).map((t, i) => {
             const bytes = found.toolPhotos[i]
             return {
+              id: newId(),
               name: t.name,
               alternative: t.alternative ?? '',
               photo: bytes ? { bytes, url: URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' })) } : null,
@@ -201,6 +213,7 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
     setAttachError(null)
     if (kind === 'youtube') return setYouTubeOpen(true)
     if (kind === 'record') return recorderRef.current ? undefined : void startRecording()
+    if (kind === 'audio' && recorderRef.current) return
     const input = kind === 'audio' ? fileInputs.current.audio : fileInputs.current[kind]
     input?.click()
   }
@@ -265,6 +278,13 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
     } catch {
       return setAttachError('Allow the microphone to record a voice note.')
     }
+    // An audio file added while the microphone prompt was open is refused now, not the
+    // voice note when it stops.
+    const late = attachProblem(attached.current, { kind: 'audio', bytes: 0 })
+    if (late) {
+      stream.getTracks().forEach((t) => t.stop())
+      return setAttachError(late)
+    }
     let recorder: MediaRecorder
     try {
       recorder = new MediaRecorder(stream)
@@ -322,7 +342,7 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
         (d.tools ?? []).map((t, i) => {
           const source = photos[(d.toolPhotoIndex[i] ?? 0) - 1]
           const blob = source && photoBlobs.current.get(source.id)
-          return { name: t.name, alternative: t.alternative ?? '', photo: blob && source.previewUrl ? { url: source.previewUrl, blob } : null }
+          return { id: newId(), name: t.name, alternative: t.alternative ?? '', photo: blob && source.previewUrl ? { url: source.previewUrl, blob } : null }
         }),
       )
       setSteps(d.steps.map((s) => ({ ...s, badges: knownBadges(s.badges) })))
@@ -386,13 +406,15 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
     setTools((current) => current.map((t, j) => (j === i ? { ...t, ...change } : t)))
   }
 
-  async function toolPhoto(i: number, event: ChangeEvent<HTMLInputElement>) {
+  async function toolPhoto(toolId: string, event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
     try {
       const bytes = await shrinkPhoto(file, TOOL_PHOTO_BYTES)
-      changeTool(i, { photo: { bytes, url: URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' })) } })
+      // By id, not position: tools may have been removed while the photo shrank.
+      const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }))
+      setTools((current) => current.map((t) => (t.id === toolId ? { ...t, photo: { bytes, url } } : t)))
     } catch {
       setSaveError('Could not use that photo. Try another one.')
     }
@@ -424,7 +446,10 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
           <p className="xd-muted">Add whatever you have. Surtrix drafts the steps, tools and safety badges. You check and {expert ? 'publish' : 'save'}.</p>
         </div>
         <div className="cs-save">
-          {expert ? (
+          {/* No save button until the account is known, so an expert never gets the learner's (#118). */}
+          {checkFailed ? (
+            <p className="xd-error">Could not check your account. Reload the page to try again.</p>
+          ) : status.state === 'checking' ? null : expert ? (
             <>
               <button type="button" className="xd-btn" onClick={() => save(false)} disabled={saving !== null}>
                 {saving === 'draft' ? 'Saving' : editing?.published ? 'Save and unpublish' : 'Save draft'}
@@ -519,7 +544,10 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
                           ['record', 'Record audio'],
                           ['audio', 'Upload audio'],
                         ] as const
-                      ).map(([kind, label]) => (
+                      )
+                        // A file added while recording would make the voice note be refused when it stops (#118).
+                        .filter(([kind]) => !(kind === 'audio' && recording))
+                        .map(([kind, label]) => (
                         <button key={kind} type="button" role="menuitem" className="cs-menu-item" onClick={() => pick(kind)}>
                           {label}
                         </button>
@@ -631,11 +659,11 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
           {tools.length === 0 && <p className="xd-muted xd-small-text">No tools yet. Draft with AI, or add one.</p>}
           <ul className="cs-tools">
             {tools.map((t, i) => (
-              <li key={i} className="cs-tool">
+              <li key={t.id} className="cs-tool">
                 <label className="cs-tool-photo">
                   {t.photo ? <img src={t.photo.url} alt={`Photo of ${t.name || 'the tool'}`} /> : <span aria-hidden="true">+</span>}
                   <span className="sb-hidden">{t.photo ? 'Change the photo' : 'Add a photo'} of {t.name || 'this tool'}</span>
-                  <input type="file" accept="image/*" hidden onChange={(e) => toolPhoto(i, e)} />
+                  <input type="file" accept="image/*" hidden onChange={(e) => toolPhoto(t.id, e)} />
                 </label>
                 <span className="cs-tool-text">
                   <input className="xd-field cs-small-field" value={t.name} aria-label={`Tool ${i + 1} name`} placeholder="Tool" maxLength={200} onChange={(e) => changeTool(i, { name: e.target.value })} />
@@ -647,7 +675,7 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
               </li>
             ))}
           </ul>
-          <button type="button" className="xd-btn" onClick={() => setTools([...tools, { name: '', alternative: '', photo: null }])}>
+          <button type="button" className="xd-btn" onClick={() => setTools([...tools, { id: newId(), name: '', alternative: '', photo: null }])}>
             + Add a tool with a photo
           </button>
 

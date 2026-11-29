@@ -15,12 +15,29 @@ describe("how an expert sees a learner's question (#141)", () => {
       ['ask the expert about the resistor', 'What about the resistor?'],
       ['send this to an expert, is my wiring right', 'Is my wiring right?'],
       ['check with an expert if I am doing this right', 'Am I doing this right?'],
+      ['ask an expert to check my wiring', 'Can you check my wiring?'],
+      ['Ask a technician to look at my board', 'Can you look at my board?'],
+      ['ask the expert if I need to solder this', 'Do I need to solder this?'],
+      ['ask the expert if the red LED is backwards', 'Is the red LED backwards?'],
+      ['ask the expert: my LED will not light!', 'My LED will not light!'],
+      ['ask the expert if I can use pliers.', 'Can I use pliers?'],
     ]
     for (const [typed, shown] of cases) expect(shownQuestion(typed), typed).toBe(shown)
   })
 
   test('a question with no request phrase, or only one, shows as typed', () => {
-    for (const typed of ['Can I use pliers?', 'which leg is positive', 'I want an expert to check my wiring', 'ask the expert', 'The expert said to use row 10']) {
+    for (const typed of [
+      'Can I use pliers?',
+      'which leg is positive',
+      'I want an expert to check my wiring',
+      'ask the expert',
+      'The expert said to use row 10',
+      // Cases that can not be made into a clean question show exactly as typed.
+      "ask the expert's opinion on the resistor",
+      'ask the person who wrote this skill',
+      'ask the expert if I did this right',
+      'talk to an expert about my board',
+    ]) {
       expect(shownQuestion(typed), typed).toBe(typed)
     }
   })

@@ -45,8 +45,9 @@ internals.
 
 * Vite + React + TypeScript on Firebase Hosting.
 * Firebase: AI Logic (Gemini Developer API backend), App Check, Firestore, Auth
-  (Anonymous for learners, Google for experts), Hosting (live site plus a separate
-  staging site).
+  (Anonymous for learners, who may link a Google account to keep their skills on any
+  device (#116); Google for experts), Hosting (live site plus a separate staging
+  site).
 * On-device Nano: about every 5 to 7 seconds (an answer takes about 2 to 4 s, then
   a 3 s pause), check a camera frame: which of the step's parts are visible, is the
   LED lit.
@@ -64,6 +65,20 @@ internals.
     limited to 20 requests per day, counted per model; on Blaze (since Nov 15)
     its limits are not published, so hydrogen is still kept for the one job that
     needs it.
+* Speech (#100): everything the coach says is made by `gemini-3.8-flash-lite-tts`
+  in the Achird voice, calm and friendly, through Firebase AI Logic with App Check
+  (`SPEECH_MODEL`, `SPEECH_VOICE` and `SPEECH_STYLE` in `src/coachSpeech.ts`).
+  * Why (Nov 26): it matched the Achird sample Tino chose in pace (7.3 s against
+    7.1 s) and pitch range, and its first streamed audio came in 0.5 s against
+    1.0 s for `gemini-3.8-flash-tts`. About $6 per 1M audio tokens, 25 tokens a
+    second.
+  * Fixed lines (step instructions, "can't see" warnings, confirmations) are made
+    once and saved under their step in `skills/{id}/steps/{stepId}/speech`, named
+    from their words, model, voice and style. Lines shared by every skill ship as
+    audio files in `public/coach-voice/`. The demo skill's lines are remade with the
+    scripts from PR #103 (see the README). Everything else is streamed as it is said.
+  * Offline, or with no audio 4 s after asking, the line is said in an on device
+    voice instead.
 * Expert escalation: when the cloud model is unsure or the user taps Ask an Expert,
   write a question to Firestore with the frame, step and question. Expert dashboard
   (Google sign in) lists open questions; the expert replies; the answer is saved to

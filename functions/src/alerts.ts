@@ -1,6 +1,7 @@
-// Phone alerts (#129): texting a skill's expert about a new question when they are away
-// from the dashboard, and saving their reply by text as their answer. The Firestore and the
-// sender are passed in, so the tests run these against the emulator with no Twilio call.
+// Phone alerts (#129): messaging a skill's expert on WhatsApp about a new question when they
+// are away from the dashboard, and saving their WhatsApp reply as their answer. The
+// Firestore and the sender are passed in, so the tests run these against the emulator with
+// no Twilio call.
 import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import {
   alertText,
@@ -11,6 +12,7 @@ import {
   nextCount,
   normalizePhone,
   parseReply,
+  phoneOfAddress,
   questionLink,
   refFor,
   REPLY_MAX_LENGTH,
@@ -23,7 +25,8 @@ import {
 // The demo skill: it has no expert creator, so the switch names who answers for it.
 export const DEMO_SKILL_ID = 'sample-led'
 
-// Sends one text and returns its id. Throws when Twilio refuses it.
+// Sends one WhatsApp message to a number (+15551234567) and returns its id. Throws when Twilio
+// refuses it.
 export type Sender = (to: string, body: string) => Promise<string>
 
 export type AlertOutcome = 'off' | 'no-skill' | 'no-expert' | 'active' | 'no-phone' | 'already' | 'limit' | 'sent' | 'failed'
@@ -122,7 +125,8 @@ export async function alertForQuestion(
 // back costs money) and to Twilio's opt out and help words, which are never an answer.
 export async function answerByText(db: Firestore, message: { from: string; body: string }, nowMs: number): Promise<string | null> {
   if (isKeyword(message.body)) return null
-  const phone = normalizePhone(message.from)
+  // WhatsApp senders come as whatsapp:+15551234567.
+  const phone = phoneOfAddress(message.from)
   const owners = phone ? await db.collection('expertPhones').where('phone', '==', phone).limit(2).get() : null
   // A number saved by two accounts is nobody's for certain, so it answers nothing.
   if (!owners || owners.size !== 1) return null

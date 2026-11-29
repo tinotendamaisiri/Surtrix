@@ -85,11 +85,15 @@ internals.
   (Google sign in) lists open questions; the expert replies; the answer is saved to
   the skill.
 * Phone alerts (#129), behind the switch `settings/phoneAlerts`: Cloud Functions
-  (`functions/`, Node 22, us-central1) text a skill's expert through Twilio when a
-  question comes in and they have not been on the dashboard for 2 minutes; a reply by
-  text is saved as their answer. Twilio keys are Cloud Functions secrets only. Functions
-  are deployed by hand from the owner's login, never by the GitHub workflows. Twilio is
-  messaging, not AI: all AI still goes through `firebase/ai`.
+  (`functions/`, Node 22, us-central1) message a skill's expert on WhatsApp through
+  Twilio when a question comes in and they have not been on the dashboard for 2 minutes;
+  a WhatsApp reply is saved as their answer. WhatsApp, not SMS, because US texts need
+  carrier registration that could not be approved before the deadline (Tino, Nov 29).
+  For now Twilio's WhatsApp sandbox (`whatsapp:+14155238886`): joins last 3 days, and
+  free form messages reach an expert only within 24 hours of their last message to it.
+  Twilio keys are Cloud Functions secrets only. Functions are deployed by hand from the
+  owner's login, never by the GitHub workflows. Twilio is messaging, not AI: all AI still
+  goes through `firebase/ai`.
 * Offline: on-device Nano gets saved expert answers for the current step and picks
   the one that applies.
 * Firestore: `skills`, `skills/{id}/steps`, `questions`,

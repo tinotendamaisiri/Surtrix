@@ -88,7 +88,7 @@ function documentType(file: File): string {
 export default function CreateSkill({ skillId }: { skillId?: string }) {
   const [status, setStatus] = useState<ExpertStatus>({ state: 'checking' })
   const [checkFailed, setCheckFailed] = useState(false)
-  // Phone alerts (#129): an expert's mobile number, offered only while the switch is on.
+  // Phone alerts (#129): an expert's WhatsApp number, offered only while the switch is on.
   const [alertsOn, setAlertsOn] = useState(false)
   const [phone, setPhone] = useState('')
   const savedPhone = useRef<string | null>(null)
@@ -103,7 +103,7 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
       },
       (e) => {
         // Unknown: a number typed now is saved, rather than quietly never.
-        console.error('Could not load your mobile number', e)
+        console.error('Could not load your WhatsApp number', e)
         savedPhone.current = ''
       },
     )
@@ -498,9 +498,9 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
       </div>
       {saveError && <p className="xd-error" role="alert">{saveError}</p>}
       {expert && alertsOn && (
-        <section className="xd-panel cs-alerts" aria-label="Texts when learners need help">
+        <section className="xd-panel cs-alerts" aria-label="WhatsApp messages when learners need help">
           <label className="xd-field-label">
-            Text me when a learner on my skills needs help and I am away
+            WhatsApp me when a learner on my skills needs help and I am away
             <input
               className="xd-field"
               type="tel"
@@ -513,8 +513,8 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
             />
           </label>
           <p className="xd-muted xd-small-text">
-            Only you and Surtrix see this number. Leave it empty for no texts. Reply to a text to answer, or open its link to
-            answer with a photo.
+            Your WhatsApp number. Only you and Surtrix see it. Leave it empty for no messages. Reply to a message to answer,
+            or open its link to answer with a photo.
           </p>
         </section>
       )}

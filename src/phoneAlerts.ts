@@ -1,5 +1,5 @@
-// Phone alerts (#129): the switch, the expert's private mobile number, and the mark that the
-// expert is on the dashboard. The texts themselves are sent by Cloud Functions
+// Phone alerts (#129): the switch, the expert's private WhatsApp number, and the mark that
+// the expert is on the dashboard. The WhatsApp messages themselves are sent by Cloud Functions
 // (functions/src), which read these documents with the Admin SDK.
 import { deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from './firebase'
@@ -30,11 +30,11 @@ export async function saveExpertPhone(expertId: string, text: string): Promise<v
   const ref = doc(db, 'expertPhones', expertId)
   if (text.trim() === '') return deleteDoc(ref)
   const phone = normalizePhone(text)
-  if (!phone) throw new Error('Not a mobile number.')
+  if (!phone) throw new Error('Not a WhatsApp number.')
   await setDoc(ref, { phone, updatedAt: serverTimestamp() })
 }
 
-// Records that the expert has the dashboard open; the server texts only experts not seen
+// Records that the expert has the dashboard open; the server messages only experts not seen
 // for 2 minutes.
 export function markExpertActive(expertId: string): Promise<void> {
   return setDoc(doc(db, 'expertPresence', expertId), { lastActiveAt: serverTimestamp() })

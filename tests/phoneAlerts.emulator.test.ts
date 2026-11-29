@@ -1,5 +1,5 @@
 // Phone alerts (#129): the Cloud Functions' work, run against the Firestore emulator with the
-// Admin SDK (as the functions run) and a stand in for Twilio, so no text is sent.
+// Admin SDK (as the functions run) and a stand in for Twilio, so no WhatsApp message is sent.
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { deleteApp, getFirestore, initializeApp, Timestamp } from '../functions/src/admin.ts'
 import { alertForQuestion, answerByText, type Sender } from '../functions/src/alerts.ts'
@@ -143,7 +143,7 @@ describe("saving the expert's reply by text", () => {
     const saved = (await db.doc('skills/skill-1/steps/step-2/answers/q-1').get()).data()!
     expect(saved).toMatchObject({ questionId: 'q-1', question: 'Is the resistor in the right row?', answer: 'Move it one row down.', expertId: 'expert-1', expertName: 'Ada' })
     // Again: nothing open is left.
-    expect(await answerByText(db, { from: '+15550000001', body: 'Also check the LED.' }, NOW + 120_000)).toBe(REPLY_WORDS.nothingOpen)
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: 'Also check the LED.' }, NOW + 120_000)).toBe(REPLY_WORDS.nothingOpen)
   })
 
   test('with several open, a reply needs its reference; an answered one is not answered again', async () => {
@@ -151,24 +151,24 @@ describe("saving the expert's reply by text", () => {
     await alert('q-1')
     await alert('q-2', question(), sender(), NOW + 1000)
     // No reference with two open: the expert is asked which, and nothing is saved.
-    expect(await answerByText(db, { from: '+15550000001', body: 'Which one is this for?' }, NOW + 30_000)).toBe(REPLY_WORDS.whichOne)
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: 'Which one is this for?' }, NOW + 30_000)).toBe(REPLY_WORDS.whichOne)
     expect((await db.doc('questions/q-1').get()).get('status')).toBe('open')
-    expect(await answerByText(db, { from: '+15550000001', body: `#${refFor('q-1')} First one.` }, NOW + 60_000)).toBe(REPLY_WORDS.sent)
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: `#${refFor('q-1')} First one.` }, NOW + 60_000)).toBe(REPLY_WORDS.sent)
     expect((await db.doc('questions/q-1').get()).get('reply.text')).toBe('First one.')
     expect((await db.doc('questions/q-2').get()).get('status')).toBe('open')
-    expect(await answerByText(db, { from: '+15550000001', body: `#${refFor('q-1')} Again.` }, NOW + 90_000)).toBe(REPLY_WORDS.alreadyAnswered)
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: `#${refFor('q-1')} Again.` }, NOW + 90_000)).toBe(REPLY_WORDS.alreadyAnswered)
     // No reference with one open left: that one.
-    expect(await answerByText(db, { from: '+15550000001', body: 'Second one.' }, NOW + 120_000)).toBe(REPLY_WORDS.sent)
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: 'Second one.' }, NOW + 120_000)).toBe(REPLY_WORDS.sent)
     expect((await db.doc('questions/q-2').get()).get('reply.text')).toBe('Second one.')
   })
 
   test("a reference no text carried is part of the answer, and a Yes is an answer", async () => {
     await alert()
-    expect(await answerByText(db, { from: '+15550000001', body: '#step 3 is wrong, use row 10.' }, NOW + 60_000)).toBe(REPLY_WORDS.sent)
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: '#step 3 is wrong, use row 10.' }, NOW + 60_000)).toBe(REPLY_WORDS.sent)
     expect((await db.doc('questions/q-1').get()).get('reply.text')).toBe('#step 3 is wrong, use row 10.')
     await db.doc('questions/q-7').set(question())
     await alert('q-7', question(), sender(), NOW + 61_000)
-    expect(await answerByText(db, { from: '+15550000001', body: 'Yes' }, NOW + 90_000)).toBe(REPLY_WORDS.sent)
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: 'Yes' }, NOW + 90_000)).toBe(REPLY_WORDS.sent)
     expect((await db.doc('questions/q-7').get()).get('reply.text')).toBe('Yes')
   })
 
@@ -178,15 +178,16 @@ describe("saving the expert's reply by text", () => {
 
   test("Twilio's opt out words and a number no expert saved get no answer and no text back", async () => {
     await alert()
-    expect(await answerByText(db, { from: '+15550000001', body: 'STOP' }, NOW)).toBeNull()
-    expect(await answerByText(db, { from: '+15559999999', body: 'Hello' }, NOW)).toBeNull()
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: 'STOP' }, NOW)).toBeNull()
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: 'join silver-otter' }, NOW)).toBeNull()
+    expect(await answerByText(db, { from: 'whatsapp:+15559999999', body: 'Hello' }, NOW)).toBeNull()
     expect((await db.doc('questions/q-1').get()).get('status')).toBe('open')
   })
 
   test('an empty or too long reply changes nothing', async () => {
     await alert()
-    expect(await answerByText(db, { from: '+15550000001', body: '   ' }, NOW)).toBe(REPLY_WORDS.empty)
-    expect(await answerByText(db, { from: '+15550000001', body: 'x'.repeat(2001) }, NOW)).toBe(REPLY_WORDS.tooLong)
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: '   ' }, NOW)).toBe(REPLY_WORDS.empty)
+    expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: 'x'.repeat(2001) }, NOW)).toBe(REPLY_WORDS.tooLong)
     expect((await db.doc('questions/q-1').get()).get('status')).toBe('open')
   })
 })

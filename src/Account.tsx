@@ -20,6 +20,16 @@ export function GoogleSignInButton({ className, children }: { className: string;
   const [busy, setBusy] = useState(false)
   const [existing, setExisting] = useState<Existing | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  // Closing a dialog puts the keyboard back on the button that opened it.
+  function closeExisting() {
+    setExisting(null)
+    button.current?.focus()
+  }
+  function closeError() {
+    setError(null)
+    button.current?.focus()
+  }
 
   async function start() {
     setBusy(true)
@@ -51,27 +61,27 @@ export function GoogleSignInButton({ className, children }: { className: string;
 
   return (
     <>
-      <button type="button" className={className} onClick={start} disabled={busy}>
+      <button type="button" className={className} onClick={start} disabled={busy} ref={button}>
         {children}
       </button>
       {existing && (
-        <Dialog title="This Google account already uses Surtrix" onClose={() => setExisting(null)}>
+        <Dialog title="This Google account already uses Surtrix" onClose={closeExisting}>
           <p>{leftBehindText(existing.skills, existing.questions)}</p>
           <div className="acct-btns">
             <button type="button" className="acct-btn acct-primary" onClick={switchAccount} disabled={busy} data-autofocus>
               Switch to my Google account
             </button>
-            <button type="button" className="acct-btn" onClick={() => setExisting(null)} disabled={busy}>
+            <button type="button" className="acct-btn" onClick={closeExisting} disabled={busy}>
               Stay as a guest
             </button>
           </div>
         </Dialog>
       )}
       {error && (
-        <Dialog title="Not signed in" onClose={() => setError(null)}>
+        <Dialog title="Not signed in" onClose={closeError}>
           <p>{error}</p>
           <div className="acct-btns">
-            <button type="button" className="acct-btn" onClick={() => setError(null)} data-autofocus>
+            <button type="button" className="acct-btn" onClick={closeError} data-autofocus>
               Close
             </button>
           </div>

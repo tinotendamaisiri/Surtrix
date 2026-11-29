@@ -36,8 +36,8 @@ describe('the account in the header (#116)', () => {
 })
 
 describe('what switching leaves behind (#116)', () => {
-  test('nothing made: nothing to say', () => {
-    expect(leftBehindText(0, 0)).toBe('')
+  test('nothing made still says so, for when the dialog has to ask', () => {
+    expect(leftBehindText(0, 0)).toBe('You have not made anything in this browser as a guest, so nothing stays behind.')
   })
 
   test('counts skills and questions in plain words', () => {

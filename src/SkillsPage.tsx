@@ -103,8 +103,9 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
         </div>
 
         {tab === 'mine' ? (
-          // Loaded again for another account (#116); a link keeps the same user and list.
-          <MySkills key={account.state === 'google' ? account.userId : account.state} />
+          // Loaded once the account is known, and again for another account (#116); a link
+          // keeps the same user and list.
+          account.state === 'checking' ? null : <MySkills key={account.state === 'google' ? account.userId : account.state} />
         ) : (
           <>
             <form className="skills-search" role="search" onSubmit={applySearch}>

@@ -37,7 +37,7 @@ function count(n: number, one: string, many: string): string {
 }
 
 // What switching to an existing Google account leaves behind in this browser, in plain
-// words. Empty when there is nothing to leave. null: the count could not be read.
+// words. null: the count could not be read.
 export function leftBehindText(skills: number | null, questions: number | null): string {
   if (skills === null || questions === null) {
     return 'Anything you made in this browser as a guest stays with the guest if you switch: it does not move to your Google account, and you will not see it again.'
@@ -45,7 +45,7 @@ export function leftBehindText(skills: number | null, questions: number | null):
   const made = [skills > 0 ? `made ${count(skills, 'skill', 'skills')}` : '', questions > 0 ? `asked ${count(questions, 'question', 'questions')}` : '']
     .filter(Boolean)
     .join(' and ')
-  if (!made) return ''
+  if (!made) return 'You have not made anything in this browser as a guest, so nothing stays behind.'
   const one = skills + questions === 1
   return one
     ? `You ${made} in this browser as a guest. If you switch, it stays with the guest: it does not move to your Google account, and you will not see it again.`

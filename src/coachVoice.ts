@@ -119,6 +119,7 @@ export function entrySpeech(entry: ChatEntry): string | null {
     case 'reply-failed':
       return replyFailedText(entry.reason)
     case 'bench':
+    case 'to-expert':
       return entry.text
     case 'expert-reply':
       return entry.question.reply?.text ? expertSpeech(entry.question.reply.text) : null

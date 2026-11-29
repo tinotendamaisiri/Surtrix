@@ -7,6 +7,15 @@ export const MOST_EMAIL_PHOTO_BYTES = 600_000
 
 export const EMAIL_PHOTO_ID = 'bench-photo'
 
+// Mail documents hold the expert's address and the photo: Firestore deletes them through a TTL
+// policy on mail.expireAt (README), a day after they are written.
+export const MAIL_KEPT_MS = 24 * 60 * 60 * 1000
+
+// Only a JPEG is attached as one: it starts with FF D8 FF.
+export function isJpeg(bytes: Uint8Array): boolean {
+  return bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+}
+
 export type EmailQuestion = { skillTitle: string; stepNumber: number; stepTitle: string; question: string; link: string; hasPhoto: boolean }
 
 function escapeHtml(text: string): string {

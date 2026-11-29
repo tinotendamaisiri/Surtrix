@@ -206,9 +206,11 @@ Secret Manager secret, set in the Firebase console, never in the repo. Firestore
 switch (`settings/emailAlerts`, with `on` and `demoExpertId`, the expert who answers for the
 demo skill), the dashboard mark (`expertPresence/{userId}`), and the emails queued and
 counted (`mail`, `emailAlerts`, `emailCounts`, `learnerEmailCounts`, server only). The
-expert's address is read from Firebase Auth by the server; mail documents expire after a day.
-Firebase Extensions shut down on March 31, 2027; the same SMTP account can then send from the
-function itself.
+expert's address is read from Firebase Auth by the server. Each mail document gets
+`expireAt` a day ahead, and a Firestore TTL policy on `mail.expireAt` deletes it then.
+Firebase Extensions shut down on March 31, 2027
+(https://extensions.dev/extensions/firebase/firestore-send-email); the same SMTP account can
+then send from the function itself.
 
 Setting it up once, as the owner account:
 
@@ -217,11 +219,14 @@ Setting it up once, as the owner account:
 2. Firebase console, Extensions, "Trigger Email from Firestore": database `(default)` in
    `nam5`, Username & Password, SMTP connection URI
    `smtps://ADDRESS@gmail.com@smtp.gmail.com:465`, the app password as the SMTP password,
-   collection `mail`, default FROM `Surtrix <ADDRESS@gmail.com>`, expiry 1 day, location
-   `us-central1`.
-3. `npx firebase deploy --only functions --project surtrix-50d22`. The pushes to `staging`
+   collection `mail`, default FROM `Surtrix <ADDRESS@gmail.com>`, Firestore TTL type Never
+   (the function sets `expireAt` itself), location `us-central1`.
+3. The TTL policy that deletes mail documents a day later:
+   `gcloud firestore fields ttls update expireAt --collection-group=mail --enable-ttl
+   --project surtrix-50d22`.
+4. `npx firebase deploy --only functions --project surtrix-50d22`. The pushes to `staging`
    and `main` deploy Hosting and the rules only, never functions.
-4. Turn on `settings/emailAlerts` in the Firebase console.
+5. Turn on `settings/emailAlerts` in the Firebase console.
 
 The WhatsApp option through Twilio (#129) is kept in `functions/src/phoneFunctions.ts`,
 switched off and not deployed: `index.ts` does not export it. To bring it back, export

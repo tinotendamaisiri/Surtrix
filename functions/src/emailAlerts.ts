@@ -5,7 +5,7 @@
 import { Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { questionLink } from './alertRules.ts'
 import { alertTarget, claimAlert } from './alerts.ts'
-import { EMAIL_PHOTO_ID, emailHtml, emailSubject, emailText, MOST_EMAIL_PHOTO_BYTES } from './emailRules.ts'
+import { EMAIL_PHOTO_ID, emailHtml, emailSubject, emailText, isJpeg, MAIL_KEPT_MS, MOST_EMAIL_PHOTO_BYTES } from './emailRules.ts'
 
 export type EmailOutcome = 'off' | 'no-skill' | 'no-expert' | 'active' | 'no-email' | 'already' | 'limit' | 'queued' | 'failed'
 
@@ -35,7 +35,7 @@ export async function emailForQuestion(
   if (claimed !== 'claimed') return claimed
 
   const photo = photoBytes(question.frame)
-  const withPhoto = photo !== null && photo.length <= MOST_EMAIL_PHOTO_BYTES
+  const withPhoto = photo !== null && photo.length <= MOST_EMAIL_PHOTO_BYTES && isJpeg(photo)
   const content = {
     skillTitle: target.skillTitle,
     stepNumber: target.stepNumber,
@@ -49,6 +49,7 @@ export async function emailForQuestion(
     // The mail document's id is the question's, so it can only ever be made once.
     await db.doc(`mail/${questionId}`).create({
       to,
+      expireAt: Timestamp.fromMillis(deps.nowMs + MAIL_KEPT_MS),
       message: {
         subject: emailSubject(content),
         text: emailText(content),

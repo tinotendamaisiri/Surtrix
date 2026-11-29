@@ -104,6 +104,8 @@ describe('emailing the expert about a new question (#135)', () => {
       { filename: 'bench-photo.jpg', content: photo.toString('base64'), encoding: 'base64', contentType: 'image/jpeg', cid: EMAIL_PHOTO_ID },
     ])
     expect((await db.doc('emailAlerts/q-1').get()).get('status')).toBe('queued')
+    // Deleted by the TTL policy on mail.expireAt a day later: it holds the address and photo.
+    expect((mail.expireAt as InstanceType<typeof Timestamp>).toMillis()).toBe(NOW + 24 * 60 * 60 * 1000)
   })
 
   test('at most one email per question, even when the trigger comes twice', async () => {
@@ -135,6 +137,27 @@ describe('emailing the expert about a new question (#135)', () => {
     const mail = (await db.doc('mail/q-5').get()).data()!
     expect(mail.message.attachments).toBeUndefined()
     expect(mail.message.text).toContain('Their bench photo is on the dashboard.')
+  })
+
+  test('a photo that is not a JPEG is not attached', async () => {
+    expect(await email('q-6', question({ frame: Buffer.from('<svg onload=x>') }))).toBe('queued')
+    expect((await db.doc('mail/q-6').get()).get('message.attachments')).toBeUndefined()
+  })
+
+  test('a skill whose creator is not an expert emails nobody; at most 20 emails an expert a day', async () => {
+    await db.doc('skills/learner-skill').set({ title: 'Mine', creatorId: 'learner-1', stepCount: 2 })
+    await db.doc('skills/learner-skill/steps/step-2').set({ number: 2, title: 'Mine too' })
+    expect(await email('q-7', question({ skillId: 'learner-skill' }))).toBe('no-expert')
+    await db.doc('emailCounts/expert-1').set({ day: Math.floor(NOW / 86_400_000), count: 20 })
+    expect(await email('q-8', question({ learnerId: 'learner-9' }))).toBe('limit')
+    expect((await db.doc('mail/q-8').get()).exists).toBe(false)
+  })
+
+  test('a mail document that can not be written is recorded as failed and not tried again', async () => {
+    await db.doc('mail/q-9').set({ to: 'already@example.com' })
+    expect(await email('q-9')).toBe('failed')
+    expect((await db.doc('emailAlerts/q-9').get()).get('status')).toBe('failed')
+    expect(await email('q-9')).toBe('already')
   })
 
   test("at most 3 emails a learner's questions cause in a day", async () => {

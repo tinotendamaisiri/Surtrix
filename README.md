@@ -192,40 +192,44 @@ In the coach the device watches and the cloud judges: Gemini Nano checks camera
 frames on device (which of the step's parts are visible, is the LED lit), and the
 cloud model checks the wiring when a step is marked done.
 
-## Phone alerts for experts
+## Telling experts about a new question
 
-When a learner asks a question and the skill's expert has not had the expert dashboard
-open in the last 2 minutes, a Cloud Function messages the expert on WhatsApp through
-Twilio: the skill, the step, the question and a link that opens the question on `#expert`.
-The expert can reply to the message to answer, or open the link to answer with a photo.
-The code is in `functions/src`; Firestore holds the switch (`settings/phoneAlerts`), each
-expert's WhatsApp number (`expertPhones/{userId}`, readable only by that expert and the
-server), the dashboard mark (`expertPresence/{userId}`), and the messages sent and counted
-(`alerts`, `alertCounts`, `learnerAlertCounts`, server only).
+On the expert dashboard a new question shows at once. When the skill's expert has not been
+on the dashboard for 2 minutes, a Cloud Function (`emailExpert`, in `functions/src`) emails
+them at their Google sign in address: the bench photo, the skill, the step, the question and
+an "Answer on your phone" link that opens the question on `#expert`. At most one email per
+question, 3 a day per learner and 20 a day per expert.
 
-It is off unless `settings/phoneAlerts` has `on: true`. That document also names the expert
-who answers for the demo skill, as `demoExpertId`. Set it in the Firebase console.
-
-For now it uses Twilio's WhatsApp sandbox (`whatsapp:+14155238886`, the default
-`TWILIO_FROM`). The sandbox's own rules apply: each expert joins it from their phone by
-sending `join <code>`, a join lasts 3 days, and a free form message reaches the expert only
-within 24 hours of their last message to the sandbox. To start that window, the expert
-sends the word `Surtrix`: it is never taken as an answer, and the reply is "You will get
-Surtrix questions here for the next 24 hours." A reply with a photo is not saved; the expert
-opens the link to answer with a photo.
+The email goes through the Firebase Trigger Email extension (Gmail SMTP): the function writes
+`mail/{questionId}` and the extension sends it. The Gmail app password is the extension's
+Secret Manager secret, set in the Firebase console, never in the repo. Firestore holds the
+switch (`settings/emailAlerts`, with `on` and `demoExpertId`, the expert who answers for the
+demo skill), the dashboard mark (`expertPresence/{userId}`), and the emails queued and
+counted (`mail`, `emailAlerts`, `emailCounts`, `learnerEmailCounts`, server only). The
+expert's address is read from Firebase Auth by the server; mail documents expire after a day.
+Firebase Extensions shut down on March 31, 2027; the same SMTP account can then send from the
+function itself.
 
 Setting it up once, as the owner account:
 
-1. The expert joins the sandbox from WhatsApp (Twilio Console, Messaging, Try it out,
-   Send a WhatsApp message, shows the code).
-2. The two keys as Cloud Functions secrets, typed at the prompt so they never touch a file:
-   `npx firebase functions:secrets:set TWILIO_ACCOUNT_SID --project surtrix-50d22` and the
-   same for `TWILIO_AUTH_TOKEN`.
+1. A personal Gmail account for the alerts, with 2-Step Verification on, and an app password
+   from https://myaccount.google.com/apppasswords.
+2. Firebase console, Extensions, "Trigger Email from Firestore": database `(default)` in
+   `nam5`, Username & Password, SMTP connection URI
+   `smtps://ADDRESS@gmail.com@smtp.gmail.com:465`, the app password as the SMTP password,
+   collection `mail`, default FROM `Surtrix <ADDRESS@gmail.com>`, expiry 1 day, location
+   `us-central1`.
 3. `npx firebase deploy --only functions --project surtrix-50d22`. The pushes to `staging`
    and `main` deploy Hosting and the rules only, never functions.
-4. In the sandbox settings ("When a message comes in", `POST`):
-   `https://us-central1-surtrix-50d22.cloudfunctions.net/textReply`. Every request is
-   checked against Twilio's signature for exactly this address.
+4. Turn on `settings/emailAlerts` in the Firebase console.
+
+The WhatsApp option through Twilio (#129) is kept in `functions/src/phoneFunctions.ts`,
+switched off and not deployed: `index.ts` does not export it. To bring it back, export
+`textExpert` and `textReply` from `index.ts`, set the secrets `TWILIO_ACCOUNT_SID` and
+`TWILIO_AUTH_TOKEN`, point the WhatsApp sandbox's "When a message comes in" at
+`https://us-central1-surtrix-50d22.cloudfunctions.net/textReply`, and turn on
+`settings/phoneAlerts`. Each expert then joins the sandbox and sends `Surtrix` to it to start
+its 24 hour window.
 
 ## The Firebase web key
 

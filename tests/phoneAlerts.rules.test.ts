@@ -81,5 +81,10 @@ describe('texts sent and counted', () => {
     await assertFails(getDoc(doc(google('expert-1'), 'alerts/q-1')))
     await assertFails(setDoc(doc(google('expert-1'), 'alerts/q-1'), { status: 'sent' }))
     await assertFails(getDoc(doc(google('expert-1'), 'alertCounts/expert-1')))
+    // Email alerts (#135): the mail documents (with the expert's address) and their counts too.
+    for (const path of ['mail/q-1', 'emailAlerts/q-1', 'emailCounts/expert-1', 'learnerEmailCounts/learner-1']) {
+      await assertFails(getDoc(doc(google('expert-1'), path)))
+      await assertFails(setDoc(doc(anonymous('learner-1'), path), { to: 'someone@example.com' }))
+    }
   })
 })

@@ -49,45 +49,59 @@ async function skillExpert(db: Firestore, skillId: string, creatorId: string, de
   return expert.exists ? expertId : null
 }
 
-// Messages the skill's expert about a new question, at most once per question and at most
-// MOST_TEXTS_A_DAY a day per expert, unless the switch is off, the expert was on the
-// dashboard in the last 2 minutes, or they saved no number.
-export async function alertForQuestion(
+// Who to tell about a new question, by the same rules for every channel: the skill and step as
+// saved (never as the learner's question wrote them), only for a skill and step that exist and
+// that this learner can open, the skill's expert (its creator when an expert, or for the demo
+// skill the expert the switch names), and not one seen on the dashboard in the last 2 minutes.
+export type AlertTarget = { expertId: string; learnerId: string; skillTitle: string; stepNumber: number; stepTitle: string }
+
+export async function alertTarget(
   db: Firestore,
-  questionId: string,
   question: Record<string, unknown>,
-  deps: { nowMs: number; send: Sender; siteUrl: string },
-): Promise<AlertOutcome> {
-  const settings = await db.doc('settings/phoneAlerts').get()
-  if (settings.get('on') !== true) return 'off'
-  // The text names the skill and step as saved, never as the learner's question wrote them,
-  // and only for a skill and step that exist and that this learner can open.
+  demoExpertId: string,
+  nowMs: number,
+): Promise<AlertTarget | 'no-skill' | 'no-expert' | 'active'> {
   const skillId = text(question.skillId)
   const learnerId = text(question.learnerId)
   const stepId = text(question.stepId)
-  // Only a real step id, so a made up path can never point the text or an answer elsewhere.
+  // Only a real step id, so a made up path can never point an alert or an answer elsewhere.
   const skill = skillId && !skillId.includes('/') && isStepId(stepId) ? await db.doc(`skills/${skillId}`).get() : null
   const step = skill?.exists ? await db.doc(`skills/${skillId}/steps/${stepId}`).get() : null
   const readable = skillId === DEMO_SKILL_ID || skill?.get('published') === true || (learnerId !== '' && skill?.get('creatorId') === learnerId)
   if (!skill?.exists || !step?.exists || !readable) return 'no-skill'
-  const expertId = await skillExpert(db, skillId, text(skill.get('creatorId')), text(settings.get('demoExpertId')))
+  const expertId = await skillExpert(db, skillId, text(skill.get('creatorId')), demoExpertId)
   if (!expertId) return 'no-expert'
   const presence = await db.doc(`expertPresence/${expertId}`).get()
-  if (isActive(millis(presence.get('lastActiveAt')), deps.nowMs)) return 'active'
-  const phone = normalizePhone(text((await db.doc(`expertPhones/${expertId}`).get()).get('phone')))
-  if (!phone) return 'no-phone'
+  if (isActive(millis(presence.get('lastActiveAt')), nowMs)) return 'active'
+  return {
+    expertId,
+    learnerId,
+    skillTitle: text(skill.get('title')),
+    stepNumber: typeof step.get('number') === 'number' ? (step.get('number') as number) : 0,
+    stepTitle: text(step.get('title')),
+  }
+}
 
-  const ref = refFor(questionId)
-  const alertRef = db.doc(`alerts/${questionId}`)
-  const countRef = db.doc(`alertCounts/${expertId}`)
-  const learnerCountRef = db.doc(`learnerAlertCounts/${learnerId || 'unknown'}`)
-  // One transaction, so a trigger delivered twice messages once and the daily counts hold.
-  const claimed = await db.runTransaction(async (tx) => {
+// Claims the one alert a question may cause on a channel, in one transaction, so a trigger
+// delivered twice alerts once and the daily counts hold: at most MOST_TEXTS_A_DAY a day per
+// expert and MOST_TEXTS_A_LEARNER_A_DAY a day per learner. The collections are the channel's.
+export async function claimAlert(
+  db: Firestore,
+  collections: { alerts: string; expertCounts: string; learnerCounts: string },
+  questionId: string,
+  target: AlertTarget,
+  nowMs: number,
+  extra: Record<string, unknown> = {},
+): Promise<'claimed' | 'already' | 'limit'> {
+  const alertRef = db.doc(`${collections.alerts}/${questionId}`)
+  const countRef = db.doc(`${collections.expertCounts}/${target.expertId}`)
+  const learnerCountRef = db.doc(`${collections.learnerCounts}/${target.learnerId || 'unknown'}`)
+  return db.runTransaction(async (tx) => {
     const [alert, counted, learnerCounted] = await Promise.all([tx.get(alertRef), tx.get(countRef), tx.get(learnerCountRef)])
     if (alert.exists) return 'already' as const
-    const next = nextCount(counted.exists ? (counted.data() as TextCount) : null, deps.nowMs)
-    const learnerNext = nextCount(learnerCounted.exists ? (learnerCounted.data() as TextCount) : null, deps.nowMs, MOST_TEXTS_A_LEARNER_A_DAY)
-    const base = { questionId, expertId, ref, createdAt: Timestamp.fromMillis(deps.nowMs) }
+    const next = nextCount(counted.exists ? (counted.data() as TextCount) : null, nowMs)
+    const learnerNext = nextCount(learnerCounted.exists ? (learnerCounted.data() as TextCount) : null, nowMs, MOST_TEXTS_A_LEARNER_A_DAY)
+    const base = { questionId, expertId: target.expertId, createdAt: Timestamp.fromMillis(nowMs), ...extra }
     if (!next || !learnerNext) {
       tx.set(alertRef, { ...base, status: 'limit' })
       return 'limit' as const
@@ -97,15 +111,31 @@ export async function alertForQuestion(
     tx.set(alertRef, { ...base, status: 'sending' })
     return 'claimed' as const
   })
+}
+
+// Messages the skill's expert on WhatsApp about a new question (kept switched off for a future
+// phone option, #129), unless the switch is off, the expert was on the dashboard in the last 2
+// minutes, or they saved no number.
+export async function alertForQuestion(
+  db: Firestore,
+  questionId: string,
+  question: Record<string, unknown>,
+  deps: { nowMs: number; send: Sender; siteUrl: string },
+): Promise<AlertOutcome> {
+  const settings = await db.doc('settings/phoneAlerts').get()
+  if (settings.get('on') !== true) return 'off'
+  const target = await alertTarget(db, question, text(settings.get('demoExpertId')), deps.nowMs)
+  if (typeof target === 'string') return target
+  const phone = normalizePhone(text((await db.doc(`expertPhones/${target.expertId}`).get()).get('phone')))
+  if (!phone) return 'no-phone'
+
+  const ref = refFor(questionId)
+  const alertRef = db.doc(`alerts/${questionId}`)
+  const claimed = await claimAlert(db, { alerts: 'alerts', expertCounts: 'alertCounts', learnerCounts: 'learnerAlertCounts' }, questionId, target, deps.nowMs, { ref })
   if (claimed !== 'claimed') return claimed
 
   const body = alertText(
-    {
-      skillTitle: text(skill.get('title')),
-      stepNumber: typeof step.get('number') === 'number' ? (step.get('number') as number) : 0,
-      stepTitle: text(step.get('title')),
-      question: text(question.question),
-    },
+    { skillTitle: target.skillTitle, stepNumber: target.stepNumber, stepTitle: target.stepTitle, question: text(question.question) },
     ref,
     questionLink(deps.siteUrl, questionId),
   )

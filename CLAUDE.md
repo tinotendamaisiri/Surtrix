@@ -90,22 +90,23 @@ internals.
   write a question to Firestore with the frame, step and question. Expert dashboard
   (Google sign in) lists open questions; the expert replies; the answer is saved to
   the skill.
-* Phone alerts (#129), behind the switch `settings/phoneAlerts`: Cloud Functions
-  (`functions/`, Node 22, us-central1) message a skill's expert on WhatsApp through
-  Twilio when a question comes in and they have not been on the dashboard for 2 minutes;
-  a WhatsApp reply is saved as their answer. WhatsApp, not SMS, because US texts need
-  carrier registration that could not be approved before the deadline (Tino, Nov 29).
-  For now Twilio's WhatsApp sandbox (`whatsapp:+14155238886`): joins last 3 days, and
-  free form messages reach an expert only within 24 hours of their last message to it.
-  Twilio keys are Cloud Functions secrets only. Functions are deployed by hand from the
-  owner's login, never by the GitHub workflows. Twilio is messaging, not AI: all AI still
-  goes through `firebase/ai`.
+* Telling experts (#134, #135): the dashboard shows a new question at once, with a count in
+  the tab title, a sound and a browser notification. When the skill's expert has not been on
+  the dashboard for 2 minutes, a Cloud Function (`functions/`, Node 22, us-central1) emails
+  them through the Firebase Trigger Email extension with Gmail SMTP, behind the switch
+  `settings/emailAlerts`; the app password is the extension's secret only. Functions and the
+  extension are set up by hand from the owner's login, never by the GitHub workflows.
+* WhatsApp alerts through Twilio (#129) are kept switched off and not deployed, for a future
+  phone option (`functions/src/phoneFunctions.ts`, `settings/phoneAlerts`). US texts were
+  dropped because carrier registration could not be approved before the deadline. Twilio and
+  email are messaging, not AI: all AI still goes through `firebase/ai`.
 * Offline: on-device Nano gets saved expert answers for the current step and picks
   the one that applies.
 * Firestore: `skills`, `skills/{id}/steps`, `questions`,
   `skills/{id}/steps/{stepId}/answers` (saved expert answers) and `experts`, plus for
-  phone alerts `settings`, `expertPhones`, `expertPresence`, `alerts`, `alertCounts`
-  and `learnerAlertCounts`. The shapes are in the Contracts section of the build plan.
+  alerts `settings`, `expertPresence`, `mail`, `emailAlerts`, `emailCounts`,
+  `learnerEmailCounts`, and for the switched off phone option `expertPhones`, `alerts`,
+  `alertCounts` and `learnerAlertCounts`. The shapes are in the Contracts section of the build plan.
 
 ## Brand
 

@@ -153,9 +153,11 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == userId;
     }
 
-    // Phone alerts (#129). The switch, settings/phoneAlerts: read by anyone signed in, set
-    // only with the owner's credentials. Texts sent and counted (alerts, alertCounts,
-    // learnerAlertCounts) are the server's alone, closed by the last rule above.
+    // Phone alerts (#129) and email alerts (#135). The switches, settings/phoneAlerts and
+    // settings/emailAlerts: read by anyone signed in, set only with the owner's credentials.
+    // Alerts sent and counted (alerts, alertCounts, learnerAlertCounts, emailAlerts,
+    // emailCounts, learnerEmailCounts) and the mail documents the Trigger Email extension sends
+    // (mail, with the expert's address) are the server's alone, closed by the last rule above.
     match /settings/{settingId} {
       allow read: if signedIn();
     }

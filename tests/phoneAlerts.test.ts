@@ -9,9 +9,11 @@ import {
   nextCount,
   normalizePhone,
   parseReply,
+  phoneOfAddress,
   questionLink,
   refFor,
   replyCandidates,
+  whatsappAddress,
 } from '../functions/src/alertRules.ts'
 import { isFromTwilio, twilioSignatureFor, webhookResponse } from '../functions/src/twilioSignature.ts'
 import { phoneProblem } from '../src/expertPhone.ts'
@@ -25,10 +27,19 @@ describe('phone alert rules (#129)', () => {
     }
   })
 
+  test('a WhatsApp address is the number with whatsapp:, and a sender is read with or without it', () => {
+    expect(whatsappAddress('+15551234567')).toBe('whatsapp:+15551234567')
+    expect(phoneOfAddress('whatsapp:+15551234567')).toBe('+15551234567')
+    expect(phoneOfAddress('WhatsApp:+15551234567')).toBe('+15551234567')
+    expect(phoneOfAddress('+15551234567')).toBe('+15551234567')
+    expect(phoneOfAddress('whatsapp:5551234567')).toBeNull()
+    expect(phoneOfAddress('messenger:+15551234567')).toBeNull()
+  })
+
   test('the page checks a number the same way the server does', () => {
     expect(phoneProblem('+1 555 123 4567')).toBeNull()
     expect(phoneProblem('')).toBeNull()
-    expect(phoneProblem('555 123 4567')).toBe('Write your mobile number with + and the country code, like +1 555 123 4567.')
+    expect(phoneProblem('555 123 4567')).toBe('Write your WhatsApp number with + and the country code, like +1 555 123 4567.')
   })
 
   test('an expert seen less than 2 minutes ago is active', () => {
@@ -63,7 +74,7 @@ describe('phone alert rules (#129)', () => {
     expect(words).toBe(
       'Surtrix: a learner needs help with "Light an LED", step 2: Add the resistor.\n' +
         'They asked: "Is the resistor in the right row?"\n' +
-        'Reply to this text to answer (start with #K7P2 if several are open), or answer with a photo: https://surtrix.com/#expert/q/q%201',
+        'Reply to this message to answer (start with #K7P2 if several are open), or answer with a photo: https://surtrix.com/#expert/q/q%201',
     )
     expect(words).not.toMatch(/[\u2013\u2014]/)
     const long = alertText({ skillTitle: 'S'.repeat(200), stepNumber: 40, stepTitle: 'T'.repeat(200), question: 'Q'.repeat(500) }, 'K7P2', 'https://surtrix.com/#expert/q/AbCdEfGhIjKlMnOpQrSt')
@@ -79,8 +90,8 @@ describe('phone alert rules (#129)', () => {
   })
 
   test("Twilio's opt out and help words are never an answer", () => {
-    for (const word of ['STOP', 'stop', ' Stop. ', 'HELP', 'unsubscribe', 'START']) expect(isKeyword(word), word).toBe(true)
-    for (const words of ['Stop the power first.', 'Help them move the LED.', 'yes, row 10', 'Yes', 'YES.']) expect(isKeyword(words), words).toBe(false)
+    for (const word of ['STOP', 'stop', ' Stop. ', 'HELP', 'unsubscribe', 'START', 'join silver-otter', 'Join Silver-Otter', 'join  silver-otter']) expect(isKeyword(word), word).toBe(true)
+    for (const words of ['Stop the power first.', 'Help them move the LED.', 'yes, row 10', 'Yes', 'YES.', 'join the red wire to row 10']) expect(isKeyword(words), words).toBe(false)
   })
 
   test('only a real step id is used', () => {
@@ -145,6 +156,13 @@ describe('the reply webhook (#129)', () => {
   test("a signed request texts back the answer's words, escaped, or nothing", async () => {
     const said = await webhookResponse({ method: 'POST', signature, params }, check, async (message) => `Saved: ${message.body}`)
     expect(said).toEqual({ status: 200, body: '<?xml version="1.0" encoding="UTF-8"?><Response><Message>Saved: Move it &amp; retry &lt;now&gt;.</Message></Response>' })
+    const withPhoto = { ...params, NumMedia: '1' }
+    let photos = -1
+    await webhookResponse({ method: 'POST', signature: twilioSignatureFor('token-1', url, withPhoto), params: withPhoto }, check, async (message) => {
+      photos = message.photos
+      return null
+    })
+    expect(photos).toBe(1)
     const silent = await webhookResponse({ method: 'POST', signature, params }, check, async () => null)
     expect(silent.body).toBe('<?xml version="1.0" encoding="UTF-8"?><Response></Response>')
   })

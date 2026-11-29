@@ -20,12 +20,13 @@ export type WebhookRequest = { method: string; signature: string | undefined; pa
 export async function webhookResponse(
   request: WebhookRequest,
   check: { authToken: string; url: string },
-  answer: (message: { from: string; body: string }) => Promise<string | null>,
+  answer: (message: { from: string; body: string; photos: number }) => Promise<string | null>,
 ): Promise<{ status: number; body: string }> {
   if (request.method !== 'POST' || !isFromTwilio(check.authToken, request.signature, check.url, request.params)) {
     return { status: 403, body: 'Forbidden' }
   }
-  const words = await answer({ from: String(request.params.From ?? ''), body: String(request.params.Body ?? '') })
+  const photos = Number(request.params.NumMedia ?? 0)
+  const words = await answer({ from: String(request.params.From ?? ''), body: String(request.params.Body ?? ''), photos: Number.isFinite(photos) ? photos : 0 })
   const message = words === null ? '' : `<Message>${words.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</Message>`
   return { status: 200, body: `<?xml version="1.0" encoding="UTF-8"?><Response>${message}</Response>` }
 }

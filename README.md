@@ -195,29 +195,35 @@ cloud model checks the wiring when a step is marked done.
 ## Phone alerts for experts
 
 When a learner asks a question and the skill's expert has not had the expert dashboard
-open in the last 2 minutes, a Cloud Function texts the expert through Twilio: the skill,
-the step, the question and a link that opens the question on `#expert`. The expert can
-reply to the text to answer, or open the link to answer with a photo. The code is in
-`functions/src`; Firestore holds the switch (`settings/phoneAlerts`), each expert's number
-(`expertPhones/{userId}`, readable only by that expert and the server), the dashboard mark
-(`expertPresence/{userId}`), and the texts sent and counted (`alerts`, `alertCounts`,
-`learnerAlertCounts`, server only).
+open in the last 2 minutes, a Cloud Function messages the expert on WhatsApp through
+Twilio: the skill, the step, the question and a link that opens the question on `#expert`.
+The expert can reply to the message to answer, or open the link to answer with a photo.
+The code is in `functions/src`; Firestore holds the switch (`settings/phoneAlerts`), each
+expert's WhatsApp number (`expertPhones/{userId}`, readable only by that expert and the
+server), the dashboard mark (`expertPresence/{userId}`), and the messages sent and counted
+(`alerts`, `alertCounts`, `learnerAlertCounts`, server only).
 
 It is off unless `settings/phoneAlerts` has `on: true`. That document also names the expert
 who answers for the demo skill, as `demoExpertId`. Set it in the Firebase console.
 
+For now it uses Twilio's WhatsApp sandbox (`whatsapp:+14155238886`, the default
+`TWILIO_FROM`). The sandbox's own rules apply: each expert joins it from their phone by
+sending `join <code>`, a join lasts 3 days, and a free form message reaches the expert only
+within 24 hours of their last message to the sandbox. To start that window, the expert
+sends the word `Surtrix`: it is never taken as an answer, and the reply is "You will get
+Surtrix questions here for the next 24 hours." A reply with a photo is not saved; the expert
+opens the link to answer with a photo.
+
 Setting it up once, as the owner account:
 
-1. A Twilio account, a number to send from, and the expert's phone verified in Twilio
-   (a trial account texts only verified numbers).
+1. The expert joins the sandbox from WhatsApp (Twilio Console, Messaging, Try it out,
+   Send a WhatsApp message, shows the code).
 2. The two keys as Cloud Functions secrets, typed at the prompt so they never touch a file:
    `npx firebase functions:secrets:set TWILIO_ACCOUNT_SID --project surtrix-50d22` and the
    same for `TWILIO_AUTH_TOKEN`.
-3. `npx firebase deploy --only functions --project surtrix-50d22`. It asks for `TWILIO_FROM`
-   (the Twilio number, like `+15551234567`, or a Messaging Service id starting `MG`) and
-   keeps the answers in `functions/.env.surtrix-50d22`, which is not committed. The pushes
-   to `staging` and `main` deploy Hosting and the rules only, never functions.
-4. In Twilio, the number's incoming messages webhook: `POST`
+3. `npx firebase deploy --only functions --project surtrix-50d22`. The pushes to `staging`
+   and `main` deploy Hosting and the rules only, never functions.
+4. In the sandbox settings ("When a message comes in", `POST`):
    `https://us-central1-surtrix-50d22.cloudfunctions.net/textReply`. Every request is
    checked against Twilio's signature for exactly this address.
 

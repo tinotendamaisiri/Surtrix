@@ -50,12 +50,25 @@ export function spokenMessageDueIn(
   return Math.max(0, Math.min(lastHeardAt + VOICE_SILENCE_MS, firstAt + VOICE_MAX_WAIT_MS) - now)
 }
 
-// What a spoken message does: "done" finishes the step; anything else is first checked on
-// the device (settled m).
-export type SpokenAction = 'done' | 'check'
+// Hands free step commands (Tino, Nov 30), said on their own like "done".
+const NEXT_PHRASES = new Set(['next', 'next step', 'go next', 'go to the next step'])
+const BACK_PHRASES = new Set(['back', 'go back', 'previous', 'previous step'])
+const REPEAT_PHRASES = new Set(['repeat', 'repeat that', 'say again', 'say that again', 'again', 'repeat the step'])
+
+// What a spoken message does: "done" finishes the step, "next" and "back" move a step,
+// "repeat" says the step again; anything else is first checked on the device (settled m).
+export type SpokenAction = 'done' | 'next' | 'back' | 'repeat' | 'check'
 
 export function spokenAction(text: string): SpokenAction {
-  return isDoneCommand(text) ? 'done' : 'check'
+  if (isDoneCommand(text)) return 'done'
+  // "Okay next" and "next please" are the same command.
+  const said = words(text)
+    .filter((w, i, all) => !((i === 0 && (w === 'okay' || w === 'ok')) || (i === all.length - 1 && w === 'please')))
+    .join(' ')
+  if (NEXT_PHRASES.has(said)) return 'next'
+  if (BACK_PHRASES.has(said)) return 'back'
+  if (REPEAT_PHRASES.has(said)) return 'repeat'
+  return 'check'
 }
 
 // The quiet notes after a spoken message that did not go (settled n and o), and the line

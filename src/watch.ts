@@ -7,7 +7,13 @@ export type Seen = (typeof SEEN)[number]
 export const LED_LIT = ['yes', 'no', 'no LED seen', 'not sure'] as const
 export type LedLit = (typeof LED_LIT)[number]
 
-export type BenchAnswer = { parts: { name: string; seen: Seen }[]; ledLit: LedLit }
+// ledLit: null where the skill has no LED to watch (Nov 30).
+export type BenchAnswer = { parts: { name: string; seen: Seen }[]; ledLit: LedLit | null }
+
+// What the watch looks for on a skill (Nov 30): an LED only on an electronics skill with an
+// LED among its parts, and electronics words only on an electronics skill.
+export type WatchKind = { electronics: boolean; led: boolean }
+export const ELECTRONICS_WATCH: WatchKind = { electronics: true, led: true }
 
 export class BenchAnswerError extends Error {
   constructor(message: string) {
@@ -23,7 +29,7 @@ export function watchedParts(parts: string[]): string[] {
 
 // Neutral: it names the parts to look for but never says they are there, because Nano
 // tends to describe whatever a question assumes.
-export function benchQuestion(parts: string[]): string {
+export function benchQuestion(parts: string[], kind: WatchKind = ELECTRONICS_WATCH): string {
   const asked = watchedParts(parts)
   const items =
     asked.length === 0
@@ -31,28 +37,30 @@ export function benchQuestion(parts: string[]): string {
       : 'For each item below, answer yes if it is visible in the photo, no if it is not, or not sure. ' +
         `Items: ${asked.join('; ')}. `
   return (
-    'Look at this photo of an electronics workbench. ' +
+    `Look at this photo of ${kind.electronics ? 'an electronics workbench' : 'a workbench'}. ` +
     items +
-    'Say whether any LED in the photo is lit: yes, no, no LED seen, or not sure. ' +
+    (kind.led ? 'Say whether any LED in the photo is lit: yes, no, no LED seen, or not sure. ' : '') +
     'Judge only from the photo.'
   )
 }
 
 // The JSON schema Nano must answer in (Chrome's responseConstraint).
-export function benchAnswerSchema(parts: string[]): object {
+export function benchAnswerSchema(parts: string[], led = true): object {
   const asked = watchedParts(parts)
   const ledLit = { type: 'string', enum: [...LED_LIT] }
-  if (asked.length === 0) {
-    return { type: 'object', properties: { ledLit }, required: ['ledLit'] }
+  const partsSchema = {
+    type: 'object',
+    properties: Object.fromEntries(asked.map((part) => [part, { type: 'string', enum: [...SEEN] }])),
+    required: asked,
   }
+  if (asked.length === 0) {
+    return led ? { type: 'object', properties: { ledLit }, required: ['ledLit'] } : { type: 'object', properties: {} }
+  }
+  if (!led) return { type: 'object', properties: { parts: partsSchema }, required: ['parts'] }
   return {
     type: 'object',
     properties: {
-      parts: {
-        type: 'object',
-        properties: Object.fromEntries(asked.map((part) => [part, { type: 'string', enum: [...SEEN] }])),
-        required: asked,
-      },
+      parts: partsSchema,
       ledLit,
     },
     required: ['parts', 'ledLit'],
@@ -69,7 +77,7 @@ function isOneOf<T extends string>(options: readonly T[], value: unknown): value
 
 // Checks Nano's answer against the asked parts. Keeps only those parts, in the asked
 // order, and refuses an answer that is not JSON, misses a part or uses another value.
-export function parseBenchAnswer(text: string, parts: string[]): BenchAnswer {
+export function parseBenchAnswer(text: string, parts: string[], led = true): BenchAnswer {
   let data: unknown
   try {
     data = JSON.parse(text)
@@ -77,9 +85,10 @@ export function parseBenchAnswer(text: string, parts: string[]): BenchAnswer {
     throw new BenchAnswerError('The answer is not JSON.')
   }
   if (!isRecord(data)) throw new BenchAnswerError('The answer is not an object.')
-  if (!isOneOf(LED_LIT, data.ledLit)) throw new BenchAnswerError('The answer has no usable LED state.')
+  if (led && !isOneOf(LED_LIT, data.ledLit)) throw new BenchAnswerError('The answer has no usable LED state.')
+  const ledLit = led ? (data.ledLit as LedLit) : null
   const asked = watchedParts(parts)
-  if (asked.length === 0) return { parts: [], ledLit: data.ledLit }
+  if (asked.length === 0) return { parts: [], ledLit }
   const answered = data.parts
   if (!isRecord(answered)) throw new BenchAnswerError('The answer has no parts.')
   return {
@@ -88,7 +97,7 @@ export function parseBenchAnswer(text: string, parts: string[]): BenchAnswer {
       if (!isOneOf(SEEN, seen)) throw new BenchAnswerError(`The answer has no usable value for "${name}".`)
       return { name, seen }
     }),
-    ledLit: data.ledLit,
+    ledLit,
   }
 }
 
@@ -105,9 +114,9 @@ export function describeBenchAnswer(answer: BenchAnswer): string {
     const names = answer.parts.filter((part) => part.seen === seen).map((part) => part.name)
     return names.length === 0 ? [] : [`${label}: ${names.join(', ')}.`]
   }
-  return [...group('Seen', 'yes'), ...group('Not seen', 'no'), ...group('Not sure', 'not sure'), ledText[answer.ledLit]].join(
-    ' ',
-  )
+  const led = answer.ledLit === null ? [] : [ledText[answer.ledLit]]
+  const words = [...group('Seen', 'yes'), ...group('Not seen', 'no'), ...group('Not sure', 'not sure'), ...led].join(' ')
+  return words || 'Nothing from this step seen yet.'
 }
 
 // The can't see warning (#95): Nano's readings, one at a time, decide when the coach says

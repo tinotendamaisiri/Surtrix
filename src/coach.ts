@@ -1,4 +1,6 @@
+import { DEMO_SKILL_ID } from './demoSkill.ts'
 import type { Step } from './skill.ts'
+import type { WatchKind } from './watch.ts'
 import type { WiringVerdict } from './wiring.ts'
 
 // What the coach is given (see Contracts in the build plan): a skill with its id, and
@@ -18,7 +20,17 @@ export type CoachSkill = {
   mine?: boolean
   badges?: string[]
   toolDetails?: { name: string; alternative?: string; photoUrl?: string }[]
+  // From Create a skill (#106), when the skill has one.
+  trade?: string
   steps: CoachStep[]
+}
+
+// Electronics words (wiring, the LED) only where they fit (Nov 30): the LED demo and skills in
+// an electronics, electrical or soldering trade. The LED is watched only when a step has one.
+export function watchKind(skill: Pick<CoachSkill, 'id' | 'trade' | 'steps'>): WatchKind {
+  const electronics = skill.id === DEMO_SKILL_ID || /electronic|electrical|solder/i.test(skill.trade ?? '')
+  const led = electronics && skill.steps.some((s) => s.parts.some((p) => /\bLEDs?\b/i.test(p)))
+  return { electronics, led }
 }
 
 // Where the learner is in a skill. Kept in memory only: a reload starts again.

@@ -13,7 +13,7 @@ import {
 } from 'firebase/ai'
 import { grabFrameBase64 } from './cameraFrame.ts'
 import { ai, getDeviceModelStatus, prepareDeviceModel, type DeviceModelStatus } from './firebase'
-import { benchAnswerSchema, benchQuestion, parseBenchAnswer, type BenchAnswer } from './watch.ts'
+import { benchAnswerSchema, benchQuestion, parseBenchAnswer, type BenchAnswer, type WatchKind } from './watch.ts'
 
 // The pause after each answer before the next question. Nano answers in about 2 to 3 s.
 const PAUSE_MS = 3000
@@ -40,23 +40,23 @@ function hasNano(): boolean {
 }
 
 // Nano answers in JSON that keeps to the schema built from these parts.
-function benchModel(parts: string[]): GenerativeModel {
+function benchModel(parts: string[], led: boolean): GenerativeModel {
   return getGenerativeModel(ai, {
     mode: InferenceMode.ONLY_ON_DEVICE,
-    onDeviceParams: { createOptions, promptOptions: { responseConstraint: benchAnswerSchema(parts) } },
+    onDeviceParams: { createOptions, promptOptions: { responseConstraint: benchAnswerSchema(parts, led) } },
   })
 }
 
 // One question about one frame. Without Chrome's LanguageModel API the SDK would send even
 // an "on device only" call to the cloud, so that is refused before the call. An answer from
 // anywhere but the device is refused too.
-async function askNano(model: GenerativeModel, parts: string[], jpegBase64: string) {
+async function askNano(model: GenerativeModel, parts: string[], kind: WatchKind, jpegBase64: string) {
   if (!hasNano()) throw new NotOnDeviceError()
   const started = performance.now()
   let result
   try {
     result = await model.generateContent([
-      benchQuestion(parts),
+      benchQuestion(parts, kind),
       { type: 'inlineData', inlineData: { mimeType: 'image/jpeg', data: jpegBase64 } },
     ])
   } catch (e) {
@@ -68,7 +68,7 @@ async function askNano(model: GenerativeModel, parts: string[], jpegBase64: stri
   const ms = Math.round(performance.now() - started)
   const source = result.response.inferenceSource
   if (source !== InferenceSource.ON_DEVICE) throw new NotOnDeviceError()
-  return { answer: parseBenchAnswer(result.response.text(), parts), source, at: new Date(), ms }
+  return { answer: parseBenchAnswer(result.response.text(), parts, kind.led), source, at: new Date(), ms }
 }
 
 export type BenchWatch = {
@@ -86,6 +86,7 @@ export function useBenchWatch(
   cameraOn: boolean,
   stepId: string,
   parts: string[],
+  kind: WatchKind,
 ): BenchWatch {
   const [deviceStatus, setDeviceStatus] = useState<DeviceModelStatus | null>(null)
   const [downloadPercent, setDownloadPercent] = useState<number | null>(null)
@@ -93,7 +94,8 @@ export function useBenchWatch(
   const [latest, setLatest] = useState<BenchLook | null>(null)
   // The question Nano is answering, so a new step never asks a second one at the same time.
   const inFlight = useRef<Promise<unknown>>(Promise.resolve())
-  const model = useMemo(() => benchModel(parts), [parts])
+  const { electronics, led } = kind
+  const model = useMemo(() => benchModel(parts, led), [parts, led])
 
   useEffect(() => {
     let current = true
@@ -127,7 +129,7 @@ export function useBenchWatch(
       if (stopped) return
       const frame = grabFrameBase64(videoRef.current)
       if (!frame) return lookAgain(NO_PICTURE_RETRY_MS)
-      const call = askNano(model, parts, frame)
+      const call = askNano(model, parts, { electronics, led }, frame)
       inFlight.current = call.catch(() => {})
       try {
         const answer = await call
@@ -149,7 +151,7 @@ export function useBenchWatch(
       // comes back or the step changes, the coach waits for a fresh one.
       setLatest(null)
     }
-  }, [watching, model, parts, stepId, videoRef])
+  }, [watching, model, parts, stepId, videoRef, electronics, led])
 
   function prepare() {
     if (!hasNano() || deviceStatus === 'available' || deviceStatus === 'unavailable') return

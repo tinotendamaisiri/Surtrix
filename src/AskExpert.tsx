@@ -21,6 +21,8 @@ type Props = {
   // A new offer object opens the panel with the judge's words and frame. Keep the same
   // object between renders (for example in state), or it opens again.
   judgeOffer?: JudgeOffer | null
+  // The ready made question after an unsure check (Nov 30: wiring only on electronics skills).
+  judgeQuestion?: string
   // Ask an Expert in the chat, or an AI reply's Ask an expert. Keep the same object between
   // renders, as for judgeOffer.
   askRequest?: AskRequest | null
@@ -53,6 +55,7 @@ export default function AskExpert({
   step,
   captureFrame,
   judgeOffer = null,
+  judgeQuestion,
   askRequest = null,
   onPanelChange,
   sendBlocked = null,
@@ -89,7 +92,7 @@ export default function AskExpert({
       setDraft({
         id: newDraftId(),
         frame: judgeOffer.frame,
-        question: questionAfterNewCheck(draft?.question ?? null),
+        question: questionAfterNewCheck(draft?.question ?? null, judgeQuestion),
         judgeSaid: judgeOffer.said.trim() || null,
       })
       setError(null)

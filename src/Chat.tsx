@@ -5,6 +5,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
 import { InferenceSource } from 'firebase/ai'
 import AutoAskCard from './AutoAskCard.tsx'
+import ExpertByline from './ExpertByline.tsx'
+import type { ReadyCommand } from './getReady.ts'
 import { replyFailedText } from './coachVoice.ts'
 import { HeardYou, ListeningTag, MicButton, VoiceNoteLine } from './Listening.tsx'
 import type { Listening } from './useListening.ts'
@@ -53,10 +55,15 @@ type Props = {
   onAskExpert: (question: string) => void
   // The Ask an Expert panel, shown above the text box.
   panel: ReactNode
+  // Get ready (getReady.ts): the line that takes the learner's choice while it runs, whether
+  // a check is running, and the choice.
+  readyId: string | null
+  readyChecking: boolean
+  onReady: (command: ReadyCommand) => void
   sectionRef?: Ref<HTMLElement>
 }
 
-type EntryProps = Pick<Props, 'stepId' | 'noticeId' | 'questions' | 'onChoose' | 'onAskExpert'>
+type EntryProps = Pick<Props, 'stepId' | 'noticeId' | 'questions' | 'onChoose' | 'onAskExpert' | 'readyId' | 'readyChecking' | 'onReady'>
 
 export default function Chat({ sectionRef, ...props }: Props) {
   const { open, entries, unread, preview, answering } = props
@@ -137,6 +144,9 @@ export default function Chat({ sectionRef, ...props }: Props) {
                 questions={props.questions}
                 onChoose={props.onChoose}
                 onAskExpert={props.onAskExpert}
+                readyId={props.readyId}
+                readyChecking={props.readyChecking}
+                onReady={props.onReady}
               />
             </li>
           ))}
@@ -210,6 +220,7 @@ function entryClass(entry: ChatEntry): string {
     case 'reply-failed':
     case 'bench':
     case 'to-expert':
+    case 'get-ready':
       return 'ws-msg ws-msg-ai'
     default:
       return 'ws-chat-note'
@@ -258,12 +269,10 @@ function Entry({ entry, ...props }: { entry: ChatEntry } & EntryProps) {
           {answer.text && <p>{answer.text}</p>}
           {answer.savedAnswer && (
             <div className="ws-msg-saved">
-              <p className="ws-mono ws-note-label">FROM AN EXPERT · SAVED</p>
+              <p className="ws-mono ws-note-label">FROM A REAL EXPERT · SAVED ANSWER</p>
+              <ExpertByline name={answer.savedAnswer.expertName} />
               <p>{answer.savedAnswer.answer}</p>
               {answer.savedAnswer.photoUrl && <img className="ws-answer-photo" src={answer.savedAnswer.photoUrl} alt="The expert's photo" />}
-              <p className="ws-note-meta">
-                From <b>{answer.savedAnswer.expertName}</b>
-              </p>
             </div>
           )}
           {entry.partWarning && <p className="ws-msg-warning">{entry.partWarning}</p>}
@@ -304,6 +313,29 @@ function Entry({ entry, ...props }: { entry: ChatEntry } & EntryProps) {
           <p>{entry.text}</p>
         </>
       )
+    case 'get-ready':
+      return (
+        <>
+          <p className="ws-mono ws-msg-label">
+            SURTRIX AI COACH · GET READY
+            {entry.source && ` · ${sourceLabel[entry.source] ?? entry.source.toUpperCase()}`}
+          </p>
+          <p className={entry.checking ? 'ws-msg-status' : undefined}>{entry.text}</p>
+          {entry.id === props.readyId && (
+            <div className="ws-note-actions">
+              <button type="button" className="ws-pill" onClick={() => props.onReady('check again')} disabled={props.readyChecking}>
+                Check again
+              </button>
+              <button type="button" className="ws-pill ws-pill-yellow" onClick={() => props.onReady('ready')}>
+                Ready
+              </button>
+              <button type="button" className="ws-pill" onClick={() => props.onReady('skip')}>
+                Skip
+              </button>
+            </div>
+          )}
+        </>
+      )
     case 'auto': {
       const id = 'questionId' in entry.auto ? entry.auto.questionId : null
       return (
@@ -319,24 +351,24 @@ function Entry({ entry, ...props }: { entry: ChatEntry } & EntryProps) {
       const q = entry.question
       return (
         <div className="ws-note">
-          <p className="ws-mono ws-note-label">IN THE CLOUD · NOT SURE</p>
-          <p>{q.judgeSaid ?? q.question}</p>
-          <p className="ws-note-status">{q.reply ? 'An expert answered.' : 'Waiting for an expert to answer.'}</p>
+          <p className="ws-mono ws-note-label">SURTRIX AI COACH · NOT SURE</p>
+          <p className="ws-note-headline">
+            {q.reply ? 'Not sure about this, so I asked a real expert.' : 'Not sure about this, asking a real expert…'}
+          </p>
+          {q.frameUrl && <img className="ws-note-photo" src={q.frameUrl} alt="The bench photo sent to the expert" />}
+          {q.judgeSaid && <p className="ws-note-said">{q.judgeSaid}</p>}
+          <p className="ws-note-status">{q.reply ? 'A real expert answered below.' : 'Waiting for a real expert to answer.'}</p>
         </div>
       )
     }
     case 'expert-reply': {
       const reply = entry.question.reply
       return (
-        <div className="ws-note">
-          <p className="ws-mono ws-note-label">REAL EXPERT · ANSWERED</p>
+        <div className="ws-note ws-note-expert">
+          <p className="ws-mono ws-note-label">FROM A REAL EXPERT</p>
+          <ExpertByline name={reply?.expertName ?? ''} />
           <p>{reply?.text}</p>
           {reply?.photoUrl && <img className="ws-answer-photo" src={reply.photoUrl} alt="The expert's photo" />}
-          {reply?.expertName && (
-            <p className="ws-note-meta">
-              From <b>{reply.expertName}</b>
-            </p>
-          )}
         </div>
       )
     }

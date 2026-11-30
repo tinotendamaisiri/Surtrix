@@ -34,6 +34,7 @@ import {
   unreadCount,
   wantsExpert,
   writeChatSeenAt,
+  type ChatAnswer,
   type ChatEntry,
   type ChatItem,
   type SeenMark,
@@ -97,6 +98,21 @@ import {
 } from './autoAsk.ts'
 import { ExpertsCard, PartsList, SafetyList, StepList, ToolsList, WorkspaceShell, WorkspaceTopBar } from './WorkspacePanels.tsx'
 import SafetyBadges from './SafetyBadges.tsx'
+import {
+  missingSpeech,
+  READY_ASK,
+  READY_CHECK_LIMIT,
+  READY_CHECKING,
+  READY_FAILED,
+  READY_LIMIT,
+  READY_LOOK_MS,
+  READY_NO_PICTURE,
+  readyCommand,
+  readyItems,
+  startSpeech,
+  type ReadyCommand,
+} from './getReady.ts'
+import { checkBench } from './getReadyCheck.ts'
 
 // Where a wiring check result shows: under a step (by id), or on the All steps done screen.
 const FINISHED = 'finished'
@@ -336,8 +352,122 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     if (streamRef.current || startingRef.current) return
     const cameraLive = openCamera()
     if (listeningWithCamera('start camera', listening.state) === 'turn on') listening.turnOn(cameraLive)
-    // The tap that starts hands free work reads the step (#95).
-    if (!progress.finished) voice.say({ id: `start-${Date.now()}`, stepId: step.id, text: currentStepSpeech(), fixed: true })
+    if (progress.finished) return
+    // The first camera of a visit starts with Get ready; after it, the tap that starts hands
+    // free work reads the step (#95).
+    if (!readyStartedRef.current) startGetReady(cameraLive)
+    else voice.say({ id: `start-${Date.now()}`, stepId: step.id, text: currentStepSpeech(), fixed: true })
+  }
+
+  // Get ready (getReady.ts): once a visit, on the first camera. off: not running.
+  type ReadyPhase = 'off' | 'waiting' | 'checking' | 'answered'
+  const [readyPhase, setReadyPhase] = useState<ReadyPhase>('off')
+  const readyPhaseRef = useRef<ReadyPhase>('off')
+  const readyStartedRef = useRef(false)
+  const readyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const readyChecksRef = useRef(0)
+  // Each check's number: ending Get ready or a newer check drops an older answer.
+  const readyRunRef = useRef(0)
+  // The coach's latest line, which carries Check again, Ready and Skip.
+  const [readyId, setReadyId] = useState<string | null>(null)
+  useEffect(() => () => clearTimeout(readyTimerRef.current), [])
+
+  function setReady(phase: ReadyPhase) {
+    readyPhaseRef.current = phase
+    setReadyPhase(phase)
+  }
+
+  function readyActive(): boolean {
+    return readyPhaseRef.current !== 'off'
+  }
+
+  // A line of Get ready: shown in the chat and said now, so the lines are said in order.
+  // prompt: it carries the choices. A "checking" line is shown only.
+  function readyLine(text: string, extra: { source?: string; checking?: boolean } = {}, prompt = true): string {
+    const id = newChatId()
+    const stepId = step.id
+    setChatItems((items) => appendItem(items, { id, at: Date.now(), kind: 'get-ready', stepId, text, ...extra }))
+    if (!extra.checking) {
+      spokenRef.current?.add(`get-ready:${id}`)
+      voice.say({ id: `get-ready:${id}`, stepId, text })
+    }
+    if (prompt) setReadyId(id)
+    return id
+  }
+
+  function startGetReady(cameraLive: Promise<boolean>) {
+    readyStartedRef.current = true
+    setChatOpen(true)
+    // A skill with no tools or parts listed has nothing to look for.
+    if (readyItems(skill).length === 0) return finishReady()
+    setReady('waiting')
+    readyLine(READY_ASK)
+    const run = readyRunRef.current
+    void cameraLive.then((live) => {
+      if (!onScreenRef.current || readyRunRef.current !== run || !readyActive()) return
+      if (!live) return finishReady()
+      readyTimerRef.current = setTimeout(() => void runReadyCheck(), READY_LOOK_MS)
+    })
+  }
+
+  // One frame, one cloud call. Never blocks: a failure says so and waits for the learner.
+  async function runReadyCheck() {
+    clearTimeout(readyTimerRef.current)
+    if (!readyActive() || readyPhaseRef.current === 'checking') return
+    if (readyChecksRef.current >= READY_CHECK_LIMIT) {
+      setReady('answered')
+      readyLine(READY_LIMIT)
+      return
+    }
+    const frame = cameraOnRef.current ? grabFrameBase64(videoRef.current) : null
+    if (!frame) {
+      setReady('answered')
+      readyLine(READY_NO_PICTURE)
+      return
+    }
+    readyChecksRef.current += 1
+    const run = ++readyRunRef.current
+    setReady('checking')
+    const checkingId = readyLine(READY_CHECKING, { checking: true })
+    let text = READY_FAILED
+    let source: string | undefined
+    let allSeen = false
+    try {
+      const result = await checkBench(skill, readyItems(skill), frame)
+      text = missingSpeech(result.missing)
+      source = result.source
+      allSeen = result.missing.length === 0
+    } catch (e) {
+      console.error('The bench check failed', e)
+    }
+    if (!onScreenRef.current || readyRunRef.current !== run || !readyActive()) return
+    setChatItems((items) => items.filter((i) => i.id !== checkingId))
+    setReady('answered')
+    readyLine(text, source ? { source } : {}, !allSeen)
+    if (allSeen) finishReady()
+  }
+
+  // Ready, Skip, or everything seen: the line about what to wear, then the step.
+  function finishReady() {
+    endReady()
+    readyLine(startSpeech(skill.badges), {}, false)
+    if (!finishedRef.current) voice.say({ id: `start-${Date.now()}`, stepId: step.id, text: currentStepSpeech(), fixed: true })
+  }
+
+  // Ends Get ready with nothing said: the learner moved on by themselves.
+  function endReady() {
+    clearTimeout(readyTimerRef.current)
+    readyRunRef.current++
+    setReady('off')
+    setReadyId(null)
+    setChatItems((items) => items.filter((i) => !(i.kind === 'get-ready' && i.checking)))
+  }
+
+  function onReadyCommand(command: ReadyCommand) {
+    if (!readyActive()) return
+    voice.stopCurrent()
+    if (command === 'check again') void runReadyCheck()
+    else finishReady()
   }
 
   function currentStepSpeech(): string {
@@ -353,6 +483,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   }
 
   function stopCamera() {
+    if (readyActive()) endReady()
     closeCamera()
     if (listeningWithCamera('stop camera', listening.state) === 'turn off') listening.turnOff()
   }
@@ -381,6 +512,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
 
   // Every step change ends the last wiring check: its result belongs to that step.
   function move(change: (p: CoachProgress) => CoachProgress) {
+    if (readyActive()) endReady()
     endWiringCheck()
     setWiring(null)
     runRef.current++
@@ -457,6 +589,15 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   // (settled m to p). Its words show only then.
   function onSpoken(text: string) {
     if (progress.finished) return
+    // "Check again", "ready" or "skip" while getting ready.
+    const command = readyActive() ? readyCommand(text) : null
+    if (command) {
+      setChatItems((items) =>
+        appendItem(items, { id: newChatId(), at: Date.now(), kind: 'typed', stepId: step.id, text, spoken: true, command: true }),
+      )
+      onReadyCommand(command)
+      return
+    }
     if (spokenAction(text) === 'done') {
       setChatItems((items) =>
         appendItem(items, { id: newChatId(), at: Date.now(), kind: 'typed', stepId: step.id, text, spoken: true, command: true }),
@@ -523,9 +664,11 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   useEffect(() => () => clearTimeout(voiceNoteTimer.current), [])
 
   // What is on screen now, for a voice check that finishes later.
+  const cameraOnRef = useRef(false)
   useEffect(() => {
     stepIdRef.current = step.id
     finishedRef.current = progress.finished
+    cameraOnRef.current = cameraOn
   })
 
   // The can't see warning (#95): each new reading from Nano on the current step goes through
@@ -549,6 +692,8 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     }
     if (look === lastLookRef.current) return
     lastLookRef.current = look
+    // While getting ready the learner is showing the bench, not doing step 1.
+    if (readyPhaseRef.current !== 'off') return
     if (progress.finished || look.stepId !== step.id) return
     const { state, say } = cantSeeAfterReading(cantSeeRef.current, look.stepId, look.answer)
     cantSeeRef.current = state
@@ -642,7 +787,17 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     const message = text.trim().slice(0, CHAT_MAX_LENGTH)
     // The ref, not the rendered state, says whether a reply is being made: a phrase heard
     // just as a reply lands is never lost between them.
-    if (message === '' || answeringRef.current || progress.finished) return
+    if (message === '' || progress.finished) return
+    // "Check again", "ready" or "skip" while getting ready: never a question for the AI.
+    const command = readyActive() ? readyCommand(message) : null
+    if (command) {
+      setChatItems((items) =>
+        appendItem(items, { id: newChatId(), at: Date.now(), kind: 'typed', stepId: step.id, text: message, spoken, command: true }),
+      )
+      onReadyCommand(command)
+      return
+    }
+    if (answeringRef.current) return
     // A message asking for an expert or a person goes to one, never to the AI (#139). Past the
     // AI's message limit the chat box is closed, and Ask an Expert stays the way to one.
     if (wantsExpert(message)) return sendToExpert(message, spoken)
@@ -698,6 +853,18 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     if (!onScreenRef.current) return
     setChatItems((items) => replaceItem(items, thinkingId, item))
     setAnswering(false)
+    if (item.kind === 'reply') askAfterUnsureReply(s, stepNumber - 1, message, item.answer)
+  }
+
+  // With Ask experts for me on, an unsure chat reply that found no saved answer has the AI ask
+  // a real expert by itself, with the learner's message and a photo of the bench, under the
+  // same rules as an unsure wiring check (one open question a step, 3 a session).
+  function askAfterUnsureReply(s: CoachStep, index: number, message: string, answer: ChatAnswer) {
+    if (!answer.unsure || answer.savedAnswer || choiceRef.current !== 'on') return
+    if (stepIdRef.current !== s.id || finishedRef.current || !cameraOnRef.current) return
+    const frame = grabFrameBase64(videoRef.current)
+    if (!frame) return
+    void runAutoAsk(s, index, { said: answer.text, frame }, newChatId(), message, true)
   }
 
   function questionStep(s: CoachStep, index: number) {
@@ -749,13 +916,23 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   // The saved answers first; if none fits, a question with the photo, the step and the
   // AI's own words, unless one is already open on this step or the limit is reached.
   // id: the notification to change, the notice's when the learner just chose.
-  async function runAutoAsk(s: CoachStep, index: number, offer: JudgeOffer, id: string = newChatId()) {
+  // question: the learner's own message when an unsure chat reply asks (it already looked at
+  // the saved answers), else the ready made wiring question.
+  async function runAutoAsk(
+    s: CoachStep,
+    index: number,
+    offer: JudgeOffer,
+    id: string = newChatId(),
+    question: string = AUTO_QUESTION,
+    savedChecked = false,
+  ) {
     const run = ++runRef.current
     const stillHere = () => onScreenRef.current && runRef.current === run
     const said = offer.said
-    showAutoAsk({ id, stepId: s.id, kind: 'picking', said })
+    const frame = offer.frame
+    if (!savedChecked) showAutoAsk({ id, stepId: s.id, kind: 'picking', said })
     const current = savedRef.current
-    const answers = current.kind === 'loaded' ? (current.byStep[s.id] ?? []) : []
+    const answers = current.kind === 'loaded' && !savedChecked ? (current.byStep[s.id] ?? []) : []
     if (answers.length > 0) {
       const result = await checkSavedAnswers(() => pickSavedAnswer(s.title, said, answers))
       if (!stillHere()) return
@@ -772,7 +949,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
       return
     }
     if (next === 'still-waiting') {
-      showAutoAsk({ id, stepId: s.id, kind: 'still-waiting', said, questionId: open?.id ?? null })
+      showAutoAsk({ id, stepId: s.id, kind: 'still-waiting', said, questionId: open?.id ?? null, frame: open ? undefined : frame })
       return
     }
     if (next === 'limit') {
@@ -799,11 +976,11 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
         setManualOffer(offer)
       }
     }
-    showAutoAsk({ id, stepId: s.id, kind: navigator.onLine ? 'asking' : 'queued', said, questionId: null })
+    showAutoAsk({ id, stepId: s.id, kind: navigator.onLine ? 'asking' : 'queued', said, questionId: null, frame })
     try {
       const { id: questionId, saved: sent } = await askExpert({
         step: questionStep(s, index),
-        question: AUTO_QUESTION,
+        question: question.slice(0, QUESTION_MAX_LENGTH),
         frameBase64: offer.frame,
         judgeSaid: said,
       })
@@ -821,6 +998,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   // One cloud check per click. With the camera off the step is marked done unchecked.
   async function markDone() {
     if (checking) return
+    if (readyActive()) endReady()
     if (!cameraOn) {
       move(markStepDone)
       return
@@ -1010,6 +1188,9 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
                 void sendChat(message)
               }}
               onAskExpert={askAnExpert}
+              readyId={readyPhase === 'off' ? null : readyId}
+              readyChecking={readyPhase === 'checking'}
+              onReady={onReadyCommand}
               panel={
                 <AskExpert
                   step={{

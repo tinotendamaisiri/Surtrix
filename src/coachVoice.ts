@@ -81,9 +81,15 @@ export function chatQuestionIds(entries: readonly ChatEntry[]): Set<string> {
   return ids
 }
 
-export function expertSpeech(answer: string): string {
-  return `An expert answered: ${answer}`
+// An expert's answer, read aloud with who gave it: only experts can answer (firestore.rules),
+// so every answer is from a verified expert.
+export function expertSpeech(answer: string, expertName = ''): string {
+  const name = expertName.trim()
+  return name ? `Answer from ${name}, a verified expert: ${answer}` : `Answer from a verified expert: ${answer}`
 }
+
+// Said when the AI asks an expert by itself (#65).
+export const AUTO_ASKING_SPEECH = "I'm not sure about this, so I'm asking a real expert. Their answer will show here."
 
 // The words of a failed chat reply, as the chat shows them.
 export function replyFailedText(reason: FailReason): string {
@@ -110,7 +116,7 @@ export function entrySpeech(entry: ChatEntry): string | null {
       const { answer, source } = entry
       const said = [
         answer.text,
-        answer.savedAnswer ? expertSpeech(answer.savedAnswer.answer) : '',
+        answer.savedAnswer ? expertSpeech(answer.savedAnswer.answer, answer.savedAnswer.expertName) : '',
         entry.partWarning ?? '',
         source === InferenceSource.ON_DEVICE ? ON_DEVICE_NOTE : '',
       ]
@@ -121,10 +127,13 @@ export function entrySpeech(entry: ChatEntry): string | null {
     case 'bench':
     case 'to-expert':
       return entry.text
+    case 'get-ready':
+      return entry.checking ? null : entry.text
     case 'expert-reply':
-      return entry.question.reply?.text ? expertSpeech(entry.question.reply.text) : null
+      return entry.question.reply?.text ? expertSpeech(entry.question.reply.text, entry.question.reply.expertName) : null
     case 'auto':
-      return entry.auto.kind === 'saved' ? expertSpeech(entry.auto.pick.answer.answer) : null
+      if (entry.auto.kind === 'saved') return expertSpeech(entry.auto.pick.answer.answer, entry.auto.pick.answer.expertName)
+      return entry.auto.kind === 'asking' ? AUTO_ASKING_SPEECH : null
     default:
       return null
   }

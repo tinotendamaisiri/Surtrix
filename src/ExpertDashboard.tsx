@@ -591,7 +591,7 @@ function QuestionCard({ question, expert, now, stillOpen, focused, hold, onAnswe
           {question.skillTitle} · Step {question.stepNumber}
         </p>
         <p className="xd-q-text">“{shownQuestion(question.question)}”</p>
-        {question.judgeSaid !== null && <p className="xd-muted xd-small-text">The check was not sure: {question.judgeSaid}</p>}
+        {question.judgeSaid !== null && <p className="xd-muted xd-small-text">The AI was not sure: {question.judgeSaid}</p>}
         {!open && stillOpen && (
           <button type="button" className="xd-btn xd-primary" onClick={() => setOpen(true)}>
             Answer with photo

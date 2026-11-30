@@ -1689,3 +1689,40 @@ main.workspace {
   color: #a89e8f;
   margin-top: 2px;
 }
+
+/* Who answered (ExpertByline): the expert's name and the verified badge. */
+.ws-expert-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #f4efe6;
+}
+
+.ws-verified-text {
+  color: #f9d440;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* An answer from a real expert stands out from the AI's lines. */
+.ws-note-expert {
+  border-color: rgba(249, 212, 64, 0.65);
+  background: rgba(249, 212, 64, 0.12);
+}
+
+.ws-note-headline {
+  font-weight: 600;
+  color: #f4efe6;
+}
+
+.ws-note-photo {
+  width: 100%;
+  max-height: 140px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.ws-note-said {
+  color: #a89e8f;
+}

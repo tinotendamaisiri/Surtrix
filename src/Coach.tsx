@@ -760,9 +760,11 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     // A step already done (the learner went back to it) never moves on by itself.
     const counted =
       doneReadingsRef.current.stepId === look.stepId && !progress.done[progress.stepIndex] ? doneReadingsRef.current.count : 0
-    const count = look.answer.done === true && !progress.done[progress.stepIndex] ? counted + 1 : 0
+    // While a step check runs, readings start the count again, so its result is never
+    // overruled by readings taken before it.
+    const count = look.answer.done === true && !progress.done[progress.stepIndex] && !checking ? counted + 1 : 0
     doneReadingsRef.current = { stepId: look.stepId, count }
-    if (count >= AUTO_ADVANCE_READINGS && !checking) {
+    if (count >= AUTO_ADVANCE_READINGS) {
       doneReadingsRef.current = { stepId: '', count: 0 }
       autoAdvancedRef.current = true
       move(markStepDone)

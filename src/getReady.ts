@@ -16,6 +16,10 @@ export const READY_LOOK_MS = 5000
 // How long the check may take before the coach says it could not check.
 export const READY_GIVE_UP_MS = 20_000
 
+// Get ready that the learner leaves running ends by itself after this long, quietly, so the
+// bench watch's warnings and the chat work as usual on step 1.
+export const READY_MAX_MS = 180_000
+
 // At most this many checks per visit, so "check again" can not run up cloud calls.
 export const READY_CHECK_LIMIT = 4
 

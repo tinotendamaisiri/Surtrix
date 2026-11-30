@@ -106,6 +106,7 @@ import {
   READY_FAILED,
   READY_LIMIT,
   READY_LOOK_MS,
+  READY_MAX_MS,
   READY_NO_PICTURE,
   readyCommand,
   readyItems,
@@ -365,14 +366,23 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   const readyPhaseRef = useRef<ReadyPhase>('off')
   const readyStartedRef = useRef(false)
   const readyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const readyEndTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // The limit line is said once; another "check again" after it does nothing.
+  const readyLimitSaidRef = useRef(false)
   const readyChecksRef = useRef(0)
-  // The same count for the screen: Check again goes once the limit is reached.
-  const [readyChecks, setReadyChecks] = useState(0)
+  // For the screen: Check again goes once the limit line has been said.
+  const [readyLimitShown, setReadyLimitShown] = useState(false)
   // Each check's number: ending Get ready or a newer check drops an older answer.
   const readyRunRef = useRef(0)
   // The coach's latest line, which carries Check again, Ready and Skip.
   const [readyId, setReadyId] = useState<string | null>(null)
-  useEffect(() => () => clearTimeout(readyTimerRef.current), [])
+  useEffect(
+    () => () => {
+      clearTimeout(readyTimerRef.current)
+      clearTimeout(readyEndTimerRef.current)
+    },
+    [],
+  )
 
   function setReady(phase: ReadyPhase) {
     readyPhaseRef.current = phase
@@ -404,6 +414,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     if (readyItems(skill).length === 0) return finishReady()
     setReady('waiting')
     readyLine(READY_ASK)
+    readyEndTimerRef.current = setTimeout(() => readyActive() && endReady(), READY_MAX_MS)
     const run = readyRunRef.current
     void cameraLive.then((live) => {
       if (!onScreenRef.current || readyRunRef.current !== run || !readyActive()) return
@@ -417,6 +428,8 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     clearTimeout(readyTimerRef.current)
     if (!readyActive() || readyPhaseRef.current === 'checking') return
     if (readyChecksRef.current >= READY_CHECK_LIMIT) {
+      readyLimitSaidRef.current = true
+      setReadyLimitShown(true)
       setReady('answered')
       readyLine(READY_LIMIT)
       return
@@ -428,7 +441,6 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
       return
     }
     readyChecksRef.current += 1
-    setReadyChecks(readyChecksRef.current)
     const run = ++readyRunRef.current
     setReady('checking')
     // The choices stay on the line before, so Ready and Skip work while it checks.
@@ -461,6 +473,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   // Ends Get ready with nothing said: the learner moved on by themselves.
   function endReady() {
     clearTimeout(readyTimerRef.current)
+    clearTimeout(readyEndTimerRef.current)
     readyRunRef.current++
     setReady('off')
     setReadyId(null)
@@ -469,12 +482,15 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
 
   function onReadyCommand(command: ReadyCommand) {
     if (!readyActive()) return
-    voice.stopCurrent()
     if (command === 'check again') {
-      // Past the limit the line has been said once; another "check again" does nothing.
-      if (readyChecksRef.current < READY_CHECK_LIMIT) void runReadyCheck()
+      // Nothing to do while a check runs, or once the limit line has been said.
+      if (readyPhaseRef.current === 'checking' || readyLimitSaidRef.current) return
+      voice.stopCurrent()
+      void runReadyCheck()
+      return
     }
-    else finishReady()
+    voice.stopCurrent()
+    finishReady()
   }
 
   function currentStepSpeech(): string {
@@ -1204,7 +1220,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
               }}
               onAskExpert={askAnExpert}
               readyId={readyPhase === 'off' ? null : readyId}
-              readyCanCheck={readyPhase !== 'checking' && readyChecks < READY_CHECK_LIMIT}
+              readyCanCheck={readyPhase !== 'checking' && !readyLimitShown}
               onReady={onReadyCommand}
               panel={
                 <AskExpert

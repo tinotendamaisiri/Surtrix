@@ -39,7 +39,9 @@ export function autoAskStatus(kind: Exclude<AutoAsk['kind'], 'notice' | 'saved'>
 // The learner's choice: on, off, or not made yet (the first time notice shows).
 export type AutoAskChoice = 'on' | 'off' | null
 
-const CHOICE_KEY = 'surtrix.askExpertsForMe'
+// Since an unsure chat reply also asks, with the learner's own message (#143), a yes given to
+// the older notice, which named only the photo and the step, is asked again: hence v2.
+const CHOICE_KEY = 'surtrix.askExpertsForMe.v2'
 
 type ChoiceStore = { getItem(key: string): string | null; setItem(key: string, value: string): void }
 

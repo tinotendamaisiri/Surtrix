@@ -353,9 +353,9 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     const cameraLive = openCamera()
     if (listeningWithCamera('start camera', listening.state) === 'turn on') listening.turnOn(cameraLive)
     if (progress.finished) return
-    // The first camera of a visit starts with Get ready; after it, the tap that starts hands
-    // free work reads the step (#95).
-    if (!readyStartedRef.current) startGetReady(cameraLive)
+    // The first camera of a visit on step 1 starts with Get ready; otherwise the tap that
+    // starts hands free work reads the step (#95).
+    if (!readyStartedRef.current && progress.stepIndex === 0) startGetReady(cameraLive)
     else voice.say({ id: `start-${Date.now()}`, stepId: step.id, text: currentStepSpeech(), fixed: true })
   }
 
@@ -366,6 +366,8 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   const readyStartedRef = useRef(false)
   const readyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const readyChecksRef = useRef(0)
+  // The same count for the screen: Check again goes once the limit is reached.
+  const [readyChecks, setReadyChecks] = useState(0)
   // Each check's number: ending Get ready or a newer check drops an older answer.
   const readyRunRef = useRef(0)
   // The coach's latest line, which carries Check again, Ready and Skip.
@@ -426,9 +428,11 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
       return
     }
     readyChecksRef.current += 1
+    setReadyChecks(readyChecksRef.current)
     const run = ++readyRunRef.current
     setReady('checking')
-    const checkingId = readyLine(READY_CHECKING, { checking: true })
+    // The choices stay on the line before, so Ready and Skip work while it checks.
+    const checkingId = readyLine(READY_CHECKING, { checking: true }, false)
     let text = READY_FAILED
     let source: string | undefined
     let allSeen = false
@@ -466,7 +470,10 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   function onReadyCommand(command: ReadyCommand) {
     if (!readyActive()) return
     voice.stopCurrent()
-    if (command === 'check again') void runReadyCheck()
+    if (command === 'check again') {
+      // Past the limit the line has been said once; another "check again" does nothing.
+      if (readyChecksRef.current < READY_CHECK_LIMIT) void runReadyCheck()
+    }
     else finishReady()
   }
 
@@ -862,8 +869,12 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   function askAfterUnsureReply(s: CoachStep, index: number, message: string, answer: ChatAnswer) {
     if (!answer.unsure || answer.savedAnswer || choiceRef.current !== 'on') return
     if (stepIdRef.current !== s.id || finishedRef.current || !cameraOnRef.current) return
+    // A wiring check's run still choosing a saved answer is left to finish.
+    const current = chatItemsRef.current.find((i) => i.id === currentAutoIdRef.current)
+    if (current?.kind === 'auto' && current.auto.kind === 'picking') return
     const frame = grabFrameBase64(videoRef.current)
     if (!frame) return
+    endAutoAsk()
     void runAutoAsk(s, index, { said: answer.text, frame }, newChatId(), message, true)
   }
 
@@ -949,10 +960,14 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
       return
     }
     if (next === 'still-waiting') {
-      showAutoAsk({ id, stepId: s.id, kind: 'still-waiting', said, questionId: open?.id ?? null, frame: open ? undefined : frame })
+      // From the chat nothing has shown yet: one note a question is enough, not one a message.
+      if (savedChecked) return
+      showAutoAsk({ id, stepId: s.id, kind: 'still-waiting', said, questionId: open?.id ?? null })
       return
     }
     if (next === 'limit') {
+      // From the chat, the reply's own Ask an expert button is the way on: no note each message.
+      if (savedChecked) return
       showAutoAsk({ id, stepId: s.id, kind: 'limit', said })
       setManualOffer(offer)
       return
@@ -1189,7 +1204,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
               }}
               onAskExpert={askAnExpert}
               readyId={readyPhase === 'off' ? null : readyId}
-              readyChecking={readyPhase === 'checking'}
+              readyCanCheck={readyPhase !== 'checking' && readyChecks < READY_CHECK_LIMIT}
               onReady={onReadyCommand}
               panel={
                 <AskExpert

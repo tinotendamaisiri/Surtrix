@@ -56,14 +56,14 @@ type Props = {
   // The Ask an Expert panel, shown above the text box.
   panel: ReactNode
   // Get ready (getReady.ts): the line that takes the learner's choice while it runs, whether
-  // a check is running, and the choice.
+  // Check again is offered (not while checking, nor past the limit), and the choice.
   readyId: string | null
-  readyChecking: boolean
+  readyCanCheck: boolean
   onReady: (command: ReadyCommand) => void
   sectionRef?: Ref<HTMLElement>
 }
 
-type EntryProps = Pick<Props, 'stepId' | 'noticeId' | 'questions' | 'onChoose' | 'onAskExpert' | 'readyId' | 'readyChecking' | 'onReady'>
+type EntryProps = Pick<Props, 'stepId' | 'noticeId' | 'questions' | 'onChoose' | 'onAskExpert' | 'readyId' | 'readyCanCheck' | 'onReady'>
 
 export default function Chat({ sectionRef, ...props }: Props) {
   const { open, entries, unread, preview, answering } = props
@@ -145,7 +145,7 @@ export default function Chat({ sectionRef, ...props }: Props) {
                 onChoose={props.onChoose}
                 onAskExpert={props.onAskExpert}
                 readyId={props.readyId}
-                readyChecking={props.readyChecking}
+                readyCanCheck={props.readyCanCheck}
                 onReady={props.onReady}
               />
             </li>
@@ -323,9 +323,11 @@ function Entry({ entry, ...props }: { entry: ChatEntry } & EntryProps) {
           <p className={entry.checking ? 'ws-msg-status' : undefined}>{entry.text}</p>
           {entry.id === props.readyId && (
             <div className="ws-note-actions">
-              <button type="button" className="ws-pill" onClick={() => props.onReady('check again')} disabled={props.readyChecking}>
-                Check again
-              </button>
+              {props.readyCanCheck && (
+                <button type="button" className="ws-pill" onClick={() => props.onReady('check again')}>
+                  Check again
+                </button>
+              )}
               <button type="button" className="ws-pill ws-pill-yellow" onClick={() => props.onReady('ready')}>
                 Ready
               </button>

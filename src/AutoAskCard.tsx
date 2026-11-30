@@ -25,11 +25,11 @@ export default function AutoAskCard({ autoAsk, asked, onChoose, onStep }: Props)
   if (autoAsk.kind === 'notice') {
     return (
       <div className="ws-note" role="region" aria-label="Ask experts for me">
-        <p className="ws-mono ws-note-label">IN THE CLOUD · NOT SURE</p>
+        <p className="ws-mono ws-note-label">SURTRIX AI COACH · NOT SURE · IN THE CLOUD</p>
         <p>{autoAsk.said}</p>
         <p>
-          When the AI is not sure, Surtrix can ask a Surtrix expert for you. A photo of your bench and this step go to
-          the expert. You can turn this off at any time.
+          When the AI is not sure, Surtrix can ask a Surtrix expert for you. A photo of your bench, this step and, when
+          you asked in the chat, your message go to the expert. You can turn this off at any time.
         </p>
         {onChoose && (
           <div className="ws-note-actions">

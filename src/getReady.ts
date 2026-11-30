@@ -231,8 +231,9 @@ const COMMANDS_LINE = 'Say "check again" when you have it, "ready" to start, or 
 export function inSentence(name: string): string {
   const words = name.split(/\s+/)
   const first = words[0] ?? ''
-  // "USB cable", "LED", and a single capital like "C clamp" keep their case.
-  if (first === first.toUpperCase() && /[A-Z]/.test(first)) return name
+  // "USB cable", "LED", "C clamp" and "C-clamp" keep their case; "A pair of tweezers" does not.
+  const head = first.split('-')[0] ?? ''
+  if (/[A-Z]/.test(head) && head === head.toUpperCase() && head !== 'A' && head !== 'I') return name
   // "Arduino Uno": a later capital means a name of its own, kept as written.
   if (words.slice(1).some((w) => /^[A-Z]/.test(w))) return name
   return name.charAt(0).toLowerCase() + name.slice(1)

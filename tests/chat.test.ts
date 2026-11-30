@@ -646,4 +646,10 @@ test('a reply that only repeats the saved answer is said once, as the expert\'s 
   // A reply that adds something of its own stays.
   expect(repeatsSavedAnswer('Yes, an expert covered this: move the LED out of the rail first.', saved.answer)).toBe(false)
   expect(repeatsSavedAnswer('', saved.answer)).toBe(false)
+  // A stop, or a short "No.", is the AI's own and stays.
+  expect(repeatsSavedAnswer('Stop. Take the LED out of the red rail.', saved.answer)).toBe(false)
+  expect(repeatsSavedAnswer('No.', saved.answer)).toBe(false)
+  // Through the whole reply check: a reply with its own words is kept as written.
+  const own = JSON.stringify({ reply: 'Stop. Take the LED out of the red rail.', savedAnswerId: 'demo-led-in-rail', unsure: false, aboutPart: 'none' })
+  expect(parseChatReply(own, [saved]).text).toBe('Stop. Take the LED out of the red rail.')
 })

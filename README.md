@@ -11,14 +11,22 @@ The app today has these screens:
 
 * Home is the landing page: what Surtrix does, Try the demo, Create a skill, I am an
   expert (the expert dashboard) and How it works (also at `#how-it-works`). Its Skills
-  section shows 44 example skills in two slow carousel rows and a button to the Skills
-  page.
+  section shows all 48 catalog skills in two slow carousel rows, the four home skills
+  first, and a button to the Skills page.
 * The Skills page (`#skills`, and `#skills/mine` for My skills): search, trade chips,
-  the pinned demo skill (lighting an LED with a resistor on a breadboard), the skills
-  experts published under From experts, and a grid of 44 example skills, which are
-  display only. My skills lists the skills you saved, newest first. The landing and
-  the Skills page read one skills catalog (`src/skillCatalog.ts`). The demo skill is
-  stored in Firestore like any saved skill.
+  and a pinned Quick to test row with Do something new, the demo skill (lighting an
+  LED with a resistor on a breadboard) and four home skills you can try at a desk
+  with no kit. Then the skills experts published under From experts, and All skills,
+  a grid of 48 skills:
+  * the four home skills, verified by Tino, first;
+  * 37 skills drafted with AI for Tino's expert account, which open with Start and
+    say "AI drafted" until he reviews them;
+  * 7 examples that are display only: three first aid skills, the control panel
+    relay, the chainsaw, MIG welding and the light switch.
+
+  My skills lists the skills you saved, newest first. The landing and the Skills page
+  read one skills catalog (`src/skillCatalog.ts`). Every skill that opens, the demo
+  skill too, is stored in Firestore like any saved skill.
 * The coach (`#coach/{skill id}`) walks you through a skill one step at a time, next
   to a live camera preview. You move with Back and Next. With the camera on, Mark
   step done first has `gemini-4-hydrogen` in the cloud check the wiring against the
@@ -37,7 +45,8 @@ The app today has these screens:
   step with `gemini-3.5-flash-lite` in the cloud first, and with Gemini Nano on device
   when the cloud cannot answer (offline, a failed call, or no answer in 15 seconds).
   Each reply says where it ran, quotes a saved expert answer when one fits, and
-  offers Ask an expert when it is not sure. Only text goes with a message. Ask an
+  offers Ask an expert when it is not sure. While the camera is on, the cloud call
+  carries the current camera photo with the message; Nano answers text only. Ask an
   Expert, in the chat, sends the current camera frame and your question about the
   step to a human expert. Your questions, the AI asking an expert by itself, and
   every expert reply show in the chat as they happen.
@@ -47,11 +56,14 @@ The app today has these screens:
   skills, Make a skill opens New skill, and each skill the expert made can be
   published to All skills or unpublished. Only Google accounts the Surtrix team lists
   in Firestore's `experts` collection are experts.
-* New skill (`#new-skill`): upload a PDF (up to 10 MB) or paste a procedure (up to
-  50,000 characters), and Gemini (`gemini-3.5-flash-lite`, in the cloud) turns it into
-  a list of steps to review. Try a sample fills in the demo skill's procedure as
-  text, to try it without a document of your own. Save skill stores the skill and its steps in Firestore
-  and opens its coach. Saved skills cannot be edited or deleted yet.
+* Create a skill (`#new-skill`): write notes or paste a procedure and attach files,
+  and `gemini-4-hydrogen` in the cloud drafts the steps, tools, parts and safety
+  badges for you to review. Try a sample fills in the demo skill's procedure, to try
+  it without a document of your own. Save stores the skill and its steps in
+  Firestore and opens its coach. You can edit your own skills later from My skills.
+* Do something new (`#do-something-new`): type or say a hands-on task, and
+  `gemini-3.5-flash-lite` drafts a short skill and opens its coach. Plainly dangerous
+  tasks, such as mains wiring, gas or car brakes, are refused with the reason.
 * The capture test page (`#capture-test`): a live camera preview, a question box and
   a Capture button. Each capture sends the frame and your question to Gemini and
   shows the answer, whether it came from the device or the cloud, and how long it
@@ -172,26 +184,37 @@ with that cutoff as `--before`. Check the list before running it.
 `npm test` runs only the tests: the Firestore rules tests, against their own
 Firestore emulator.
 
-## How hybrid inference is used
+## How Firebase AI Logic is used
 
 All AI calls go through the Firebase AI Logic Web SDK (`firebase/ai`) with the
-Gemini Developer API, protected by Firebase App Check with reCAPTCHA Enterprise.
+Gemini Developer API, protected by Firebase App Check with reCAPTCHA Enterprise. No
+other model API is called. The coach labels each AI answer with where it ran (on
+device or in the cloud), read from the response's `inferenceSource`.
 
-* **Hybrid (on device first, cloud fallback)**, the default, uses
-  `InferenceMode.PREFER_ON_DEVICE`. When Chrome's built in Gemini Nano is
-  available, the frame and question are answered on the computer itself: private,
-  free and quick. When it is not, the SDK falls back to the cloud model.
-* **On device only** uses `InferenceMode.ONLY_ON_DEVICE` and only ever answers on
-  the computer. It is greyed out where Gemini Nano is not available, and the app
-  never sends these questions to the cloud.
-* **Cloud only** uses `InferenceMode.ONLY_IN_CLOUD` and always asks the cloud
-  model, `gemini-4-hydrogen` with low thinking.
-* Every answer shows which path produced it, read from the response's
-  `inferenceSource`, and the response time in milliseconds.
+Each job uses the inference mode that suits it:
 
-In the coach the device watches and the cloud judges: Gemini Nano checks camera
-frames on device (which of the step's parts are visible, is the LED lit), and the
-cloud model checks the wiring when a step is marked done.
+| Job | Inference mode | Model |
+|---|---|---|
+| Picking the saved expert answer that fits a learner's question | `InferenceMode.PREFER_ON_DEVICE`: Gemini Nano in Chrome when it is ready, also offline; otherwise the cloud. If Nano was ready but its call failed, the cloud is tried once. | Gemini Nano, or `gemini-3.5-flash-lite` |
+| Watching the bench while the camera is on (which parts are in view, is the LED lit) | `InferenceMode.ONLY_ON_DEVICE`: never sent to the cloud | Gemini Nano |
+| Chat replies | The cloud first (`ONLY_IN_CLOUD`), then Nano (`ONLY_ON_DEVICE`) when the cloud cannot answer: offline, a failed call, or no answer in 15 seconds. The app makes this choice, not the SDK, so it never falls back to Nano after a billing or quota refusal. The cloud goes first because Nano gave unsafe substitute advice in tests on Nov 18. | `gemini-3.5-flash-lite`, or Gemini Nano |
+| Get ready (checks the bench before step 1) | `ONLY_IN_CLOUD` | `gemini-3.5-flash-lite` |
+| Step check (judges the work when a step is marked done) | `ONLY_IN_CLOUD` | `gemini-4-hydrogen`, low thinking |
+| Create a skill drafts | `ONLY_IN_CLOUD` | `gemini-4-hydrogen` |
+| Do something new plans | `ONLY_IN_CLOUD` | `gemini-3.5-flash-lite` |
+| The coach's voice | Cloud, streamed | `gemini-3.8-flash-lite-tts`, Achird voice |
+
+In short, the device watches and the cloud judges. Gemini Nano does the frequent, private
+looks at the bench on the learner's computer, free and offline too. The cloud model
+makes the judgments that need the most accuracy.
+
+Without Gemini Nano (Safari, Firefox, a phone, or Chrome without the model) the app
+still works through the cloud: Get ready, step checks, chat and saved answers. Only
+watching the bench needs Nano; the coach then says so. This was checked on
+surtrix.com on Nov 30 with Nano hidden from the page.
+
+The capture test page (`#capture-test`, local development only) tries any of the
+three modes on a camera frame and shows where the answer ran and how long it took.
 
 ## Telling experts about a new question
 

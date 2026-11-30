@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { InferenceSource } from 'firebase/ai'
 import AskExpert, { type AskRequest, type JudgeOffer } from './AskExpert.tsx'
 import { useBenchWatch, type BenchLook, type BenchWatch } from './benchWatch.ts'
-import { grabFrameBase64 } from './cameraFrame.ts'
+import { frameBrightness, grabFrameBase64 } from './cameraFrame.ts'
 import Chat from './Chat.tsx'
 import {
   appendItem,
@@ -91,6 +91,9 @@ import {
   manualSendBlocked,
   MANUAL_SEND_BLOCKED,
   readAutoAskChoice,
+  TOO_DARK_CHAT_TEXT,
+  TOO_DARK_TEXT,
+  tooDarkForExpert,
   uncountAutoAsk,
   writeAutoAskChoice,
   type AutoAsk,
@@ -858,6 +861,8 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     const look = watch.look?.stepId === s.id ? watch.look : null
     // While the camera is on, the coach sees the bench now with the message (Nov 30).
     const frame = cameraOn ? grabFrameBase64(videoRef.current) : null
+    // Measured with the photo, so the photo an expert might get is the one judged dark or not.
+    const frameDark = frame !== null && tooDarkForExpert(frameBrightness(videoRef.current))
     let item: ChatItem
     try {
       const reply = await replyToChat({
@@ -894,21 +899,25 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     if (!onScreenRef.current) return
     setChatItems((items) => replaceItem(items, thinkingId, item))
     setAnswering(false)
-    if (item.kind === 'reply') askAfterUnsureReply(s, stepNumber - 1, message, item.answer, frame)
+    if (item.kind === 'reply') askAfterUnsureReply(s, stepNumber - 1, message, item.answer, frame, frameDark)
   }
 
   // With Ask experts for me on, an unsure chat reply that found no saved answer has the AI ask
   // a real expert by itself, with the learner's message and a photo of the bench, under the
   // same rules as an unsure wiring check (one open question a step, 3 a session).
-  function askAfterUnsureReply(s: CoachStep, index: number, message: string, answer: ChatAnswer, sent: string | null) {
+  function askAfterUnsureReply(s: CoachStep, index: number, message: string, answer: ChatAnswer, sent: string | null, sentDark: boolean) {
     if (!answer.unsure || answer.savedAnswer || choiceRef.current !== 'on') return
     if (stepIdRef.current !== s.id || finishedRef.current || !cameraOnRef.current) return
     // A wiring check's run still choosing a saved answer is left to finish.
     const current = chatItemsRef.current.find((i) => i.id === currentAutoIdRef.current)
     if (current?.kind === 'auto' && current.auto.kind === 'picking') return
-    // The photo the AI judged, else the camera now.
+    // The photo the AI judged, else the camera now; never one too dark to show an expert anything.
     const frame = sent ?? grabFrameBase64(videoRef.current)
     if (!frame) return
+    if (sent ? sentDark : tooDarkForExpert(frameBrightness(videoRef.current))) {
+      setChatItems((items) => appendItem(items, { id: newChatId(), at: Date.now(), kind: 'to-expert', stepId: s.id, text: TOO_DARK_CHAT_TEXT }))
+      return
+    }
     endAutoAsk()
     void runAutoAsk(s, index, { said: answer.text, frame }, newChatId(), message, true)
   }
@@ -1054,6 +1063,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
       return
     }
     const frame = grabFrameBase64(videoRef.current)
+    const brightness = frameBrightness(videoRef.current)
     // The camera is on but has no picture yet: nothing to check, so say so.
     if (!frame) {
       setWiring({ kind: 'failed', stepId: step.id })
@@ -1091,7 +1101,15 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
         setWiring({ kind: 'result', ...checked, showOn: step.id })
         // The Done mark never says a step is fine while its latest check says it is not.
         setProgress((p) => followWiringCheck(p, index, result.check.verdict))
-        if (result.check.verdict === 'unsure') handleUnsure(step, index, { said: describeWiringCheck(result.check, kind.electronics), frame })
+        if (result.check.verdict === 'unsure') {
+          // A picture too dark to show anything is not one to send an expert (Nov 30).
+          if (tooDarkForExpert(brightness)) {
+            setChatItems((items) => appendItem(items, { id: newChatId(), at: Date.now(), kind: 'to-expert', stepId: step.id, text: TOO_DARK_TEXT }))
+            openChat()
+            // As with an unsure check: on stacked layouts the chat scrolls into view.
+            setUnsureCount((n) => n + 1)
+          } else handleUnsure(step, index, { said: describeWiringCheck(result.check, kind.electronics), frame })
+        }
       }
     } catch (e) {
       if (!stillCurrent()) return

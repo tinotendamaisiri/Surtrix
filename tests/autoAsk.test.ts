@@ -87,3 +87,12 @@ test("a new check keeps the learner's typed question, else the ready made one (#
   expect(questionAfterNewCheck(JUDGE_QUESTION)).toBe(JUDGE_QUESTION)
   expect(questionAfterNewCheck('Which row is the long leg in?')).toBe('Which row is the long leg in?')
 })
+
+test('a picture too dark to show anything is never sent to an expert by the AI (Nov 30)', async () => {
+  const { averageBrightness, tooDarkForExpert, TOO_DARK_TEXT } = await import('../src/autoAsk.ts')
+  expect(averageBrightness([0, 0, 0, 255, 10, 10, 10, 255])).toBeCloseTo(5)
+  expect(tooDarkForExpert(averageBrightness(new Array(32 * 18 * 4).fill(5)))).toBe(true)
+  expect(tooDarkForExpert(averageBrightness(new Array(32 * 18 * 4).fill(120)))).toBe(false)
+  expect(tooDarkForExpert(null)).toBe(false)
+  expect(TOO_DARK_TEXT).not.toMatch(/[\u2013\u2014]/)
+})

@@ -7,7 +7,7 @@ import LandingFooter from './LandingFooter.tsx'
 import { HERO_IMAGE, HERO_SMALL_IMAGE } from './landingImages.ts'
 import { exampleSkills, type CatalogSkill } from './skillCatalog.ts'
 import { cardTag, exampleLine, landingRows } from './skillsPage.ts'
-import { coachHash, SKILLS_HASH } from './screenAddress.ts'
+import { coachHash, DO_SOMETHING_NEW_HASH, SKILLS_HASH } from './screenAddress.ts'
 import Wordmark from './Wordmark.tsx'
 
 // Home is the landing page (#51): the approved design rebuilt in the app's own React and
@@ -33,6 +33,9 @@ export default function Home({ section }: { section?: 'how' }) {
               </button>
               <a href={SKILLS_HASH}>Skills</a>
             </nav>
+            <a className="landing-pill landing-pill-expert" href={DO_SOMETHING_NEW_HASH}>
+              Do something new
+            </a>
             <a className="landing-pill landing-pill-expert" href="#expert">
               I am an expert
             </a>
@@ -52,6 +55,9 @@ export default function Home({ section }: { section?: 'how' }) {
           <div className="landing-actions">
             <a className="landing-pill landing-pill-yellow" href={SKILLS_HASH}>
               Try the demo
+            </a>
+            <a className="landing-pill landing-pill-outline" href={DO_SOMETHING_NEW_HASH}>
+              Do something new
             </a>
             <a className="landing-pill landing-pill-outline" href="#new-skill">
               Create a skill

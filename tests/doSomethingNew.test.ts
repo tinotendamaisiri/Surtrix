@@ -1,0 +1,75 @@
+// Do something new (Nov 29): what is turned away as dangerous, the checks on the learner's words,
+// and how the model's plan is read.
+import { describe, expect, test } from 'vitest'
+import { DANGER_FALLBACK_REASON, dangerText, NewTaskAnswerError, parseNewTaskPlan, plainlyDangerous, taskProblem } from '../src/doSomethingNew.ts'
+import { DO_SOMETHING_NEW_HASH, screenFromHash } from '../src/screenAddress.ts'
+
+describe('plainly dangerous tasks are never guided', () => {
+  test('mains electricity, gas, car brakes and other serious risks', () => {
+    for (const task of [
+      'replace a light switch',
+      'wire a new wall outlet',
+      'fix my fuse box',
+      'reset the breaker panel',
+      'install a gas stove',
+      'fix a gas leak',
+      'change the brake pads on my car',
+      'bleed the brake lines',
+      'replace the airbag',
+      'clean my roof gutters',
+      'use a chainsaw to cut a branch',
+      'weld a bracket',
+      'swap a 240V socket',
+      'clean my gun',
+    ]) {
+      expect(plainlyDangerous(task), task).toBe(true)
+    }
+  })
+
+  test('everyday tasks go to the model', () => {
+    for (const task of [
+      'fold a paper airplane',
+      'change the batteries in my TV remote',
+      'bake bread',
+      'tie a bowline knot',
+      'repot a plant',
+      'use a hot glue gun to fix a toy',
+      'load a staple gun',
+      'make a bath bomb',
+      'adjust the brakes on my bike',
+      'build a birdhouse with a roof',
+    ]) {
+      expect(plainlyDangerous(task), task).toBe(false)
+    }
+  })
+
+  test('the reason is said plainly, with a professional or an expert instead', () => {
+    expect(dangerText('Mains wiring can kill')).toBe(
+      'This one is not safe to learn with an AI coach. Mains wiring can kill. Please ask a qualified professional or a Surtrix expert instead.',
+    )
+    expect(dangerText('')).toContain(DANGER_FALLBACK_REASON)
+    expect(dangerText('x')).not.toMatch(/[–—]/)
+  })
+})
+
+test("the learner's words: at least a few letters, at most 200", () => {
+  expect(taskProblem('  ')).toBe('Say or type what you want to do.')
+  expect(taskProblem('x'.repeat(201))).toBe('Keep it under 200 characters.')
+  expect(taskProblem('fold a paper airplane')).toBeNull()
+})
+
+test("the model's plan: a dangerous flag is required, text is trimmed", () => {
+  expect(parseNewTaskPlan('{"dangerous":false,"reason":"","title":" Fold a plane ","notes":"Steps: 1. Fold."}')).toEqual({
+    dangerous: false,
+    reason: '',
+    title: 'Fold a plane',
+    notes: 'Steps: 1. Fold.',
+  })
+  expect(parseNewTaskPlan('{"dangerous":true,"reason":"Gas can explode."}').dangerous).toBe(true)
+  expect(() => parseNewTaskPlan('{"notes":"x"}')).toThrow(NewTaskAnswerError)
+  expect(() => parseNewTaskPlan('nope')).toThrow(NewTaskAnswerError)
+})
+
+test('#do-something-new opens the page', () => {
+  expect(screenFromHash(DO_SOMETHING_NEW_HASH)).toEqual({ screen: 'do-something-new' })
+})

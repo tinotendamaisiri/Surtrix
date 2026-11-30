@@ -8,6 +8,8 @@ export type ScreenAddress =
   // The Skills page (#83) on its All skills or My skills tab.
   | { screen: 'skills'; tab: SkillsTab }
   | { screen: 'new-skill' }
+  // Do something new (Nov 29): the learner says what they want to do and Gemini drafts it.
+  | { screen: 'do-something-new' }
   // Editing one of the user's own skills on the Create a skill screen (#106).
   | { screen: 'edit-skill'; skillId: string }
   | { screen: 'coach'; skillId: string }
@@ -17,6 +19,7 @@ export type ScreenAddress =
 
 export function screenFromHash(hash: string): ScreenAddress {
   if (hash === '#new-skill') return { screen: 'new-skill' }
+  if (hash === DO_SOMETHING_NEW_HASH) return { screen: 'do-something-new' }
   if (hash === '#capture-test') return { screen: 'capture-test' }
   if (hash === '#expert') return { screen: 'expert' }
   if (hash === SKILLS_HASH) return { screen: 'skills', tab: 'all' }
@@ -54,6 +57,7 @@ export function editSkillHash(skillId: string): string {
 }
 
 export const NEW_SKILL_HASH = '#new-skill'
+export const DO_SOMETHING_NEW_HASH = '#do-something-new'
 
 export const SKILLS_HASH = '#skills'
 export const MY_SKILLS_HASH = '#skills/mine'

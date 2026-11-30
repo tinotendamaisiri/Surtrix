@@ -1,3 +1,4 @@
+import DoSomethingNew from './DoSomethingNew.tsx'
 import { useEffect, useRef, useState } from 'react'
 import CaptureTest from './CaptureTest.tsx'
 import ExpertDashboard from './ExpertDashboard.tsx'
@@ -53,6 +54,8 @@ export default function Screen() {
   switch (address.screen) {
     case 'new-skill':
       return <CreateSkill />
+    case 'do-something-new':
+      return <DoSomethingNew />
     case 'edit-skill':
       return <CreateSkill key={address.skillId} skillId={address.skillId} />
     case 'capture-test':

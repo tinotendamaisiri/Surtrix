@@ -27,7 +27,7 @@ import { shownQuestion } from './questionWording.ts'
 import { markExpertActive } from './phoneAlerts.ts'
 import { BADGES, CARD_BADGES, type BadgeId } from './safety.ts'
 import SafetyBadges from './SafetyBadges.tsx'
-import { catalogImage } from './skillCatalog.ts'
+import { catalogImage, DRAFTED_SKILL_IDS } from './skillCatalog.ts'
 import { coachHash, editSkillHash, expertQuestionHash, NEW_SKILL_HASH, SKILLS_HASH } from './screenAddress.ts'
 import { GoogleSignInButton } from './Account.tsx'
 import Wordmark from './Wordmark.tsx'
@@ -371,7 +371,7 @@ function YourSkills({
               >
                 {!catalogImage(skill.id) && <img src="/brand/surtrix-mark-white-512.webp" alt="" width={56} height={56} />}
                 <span className={`xd-status ${skill.published ? 'xd-pub' : 'xd-draft'}`}>{skill.published ? 'PUBLISHED' : 'DRAFT'}</span>
-                {catalogImage(skill.id) && <span className="xd-status xd-drafted">AI DRAFTED</span>}
+                {DRAFTED_SKILL_IDS.has(skill.id) && <span className="xd-status xd-drafted">AI DRAFTED</span>}
               </a>
               <div className="xd-cbody">
                 {tradeLine(skill.trade, skill.level) && <p className="xd-meta">{tradeLine(skill.trade, skill.level)}</p>}

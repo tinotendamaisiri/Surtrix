@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { demoSkill } from '../src/demoSkill.ts'
 import { HERO_IMAGE, HERO_SMALL_IMAGE } from '../src/landingImages.ts'
-import { CATALOG_SKILL_IDS, catalogImage, exampleSkills, pinnedSkill } from '../src/skillCatalog.ts'
+import { CATALOG_SKILL_IDS, catalogImage, DRAFTED_SKILL_IDS, exampleSkills, pinnedSkill, quickSkills } from '../src/skillCatalog.ts'
 import { DRAFTED_BY, draftedSkills } from '../src/draftedSkills.ts'
 import {
   AI_DRAFTED_LINE,
@@ -67,7 +67,8 @@ test('38 cards are drafted skills; the first aid, relay, chainsaw and welding ca
   expect(drafted).toHaveLength(38)
   expect(exampleSkills.filter((s) => !s.skillId).map((s) => s.title)).toEqual(DISPLAY_ONLY)
   expect(Object.keys(draftedSkills).sort()).toEqual(drafted.map((s) => s.title).sort())
-  expect(CATALOG_SKILL_IDS.size).toBe(38)
+  expect(DRAFTED_SKILL_IDS.size).toBe(38)
+  expect(CATALOG_SKILL_IDS.size).toBe(42)
   expect(CATALOG_SKILL_IDS.has(pinnedSkill.href.split('/')[1]!)).toBe(false)
 })
 
@@ -90,7 +91,7 @@ test('a drafted card is marked AI drafted, never verified, under Tino, with its 
 })
 
 test('public/landing holds exactly the photos the pages use, each card its own', () => {
-  const used = [HERO_IMAGE, HERO_SMALL_IMAGE, pinnedSkill.image, ...exampleSkills.map((s) => s.image)]
+  const used = [HERO_IMAGE, HERO_SMALL_IMAGE, pinnedSkill.image, ...exampleSkills.map((s) => s.image), ...quickSkills.map((s) => s.image)]
   expect(new Set(used).size).toBe(used.length)
   expect(readdirSync(landingFolder).sort()).toEqual([...used].sort())
 })
@@ -192,4 +193,24 @@ test('the count line includes the published skills shown', () => {
 test('a published card says its step count in words', () => {
   expect(stepsText(1)).toBe('1 step')
   expect(stepsText(6)).toBe('6 steps')
+})
+
+test('the four home skills are pinned next to the LED demo, verified by Tino, each opening its own skill', () => {
+  expect(quickSkills.map((s) => s.title)).toEqual([
+    'Fold a paper airplane',
+    'Fold a T-shirt the fast way',
+    'Change the batteries in a TV remote',
+    'Assemble an ab wheel',
+  ])
+  for (const s of quickSkills) {
+    expect(cardTag(s)).toBe('✓ VERIFIED')
+    expect(s.aiDrafted).toBeUndefined()
+    expect(s.expert).toBe(DRAFTED_BY)
+    expect(s.skillId).toMatch(/^home-[a-z0-9-]+$/)
+    expect(s.href).toBe(`#coach/${s.skillId}`)
+    expect(CATALOG_SKILL_IDS.has(s.skillId)).toBe(true)
+    expect(DRAFTED_SKILL_IDS.has(s.skillId)).toBe(false)
+    expect(catalogImage(s.skillId)).toBe(s.image)
+    for (const text of [s.title, s.description, s.time]) expect(text).not.toMatch(/[\u2013\u2014]| - /)
+  }
 })

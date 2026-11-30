@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { AccountPill } from './Account.tsx'
 import { countDraft } from './draftCount.ts'
 import { DRAFT_LIMIT_MESSAGE } from './draftLimit.ts'
-import { dangerText, NEW_TASK_MAX_LENGTH, NOT_A_TASK_TEXT, plainlyDangerous, taskProblem } from './doSomethingNew.ts'
+import { dangerText, NEW_TASK_MAX_LENGTH, NOT_A_TASK_TEXT, plainDanger, taskProblem } from './doSomethingNew.ts'
 import { draftAndSave, planNewTask } from './doSomethingNewCall.ts'
 import { coachHash, SKILLS_HASH } from './screenAddress.ts'
 import { onDeviceRecognition, PACK } from './useListening.ts'
@@ -73,7 +73,8 @@ export default function DoSomethingNew() {
     if (phase.kind === 'working') return
     const problem = taskProblem(task)
     if (problem) return setPhase({ kind: 'stopped', text: problem })
-    if (plainlyDangerous(task)) return setPhase({ kind: 'stopped', text: dangerText(''), danger: true })
+    const plain = plainDanger(task)
+    if (plain) return setPhase({ kind: 'stopped', text: dangerText(plain), danger: true })
     setPhase({ kind: 'working', what: 'Checking it is safe to guide' })
     try {
       if (!(await countDraft())) return onScreen.current && setPhase({ kind: 'stopped', text: DRAFT_LIMIT_MESSAGE })

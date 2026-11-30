@@ -16,6 +16,8 @@ import {
   READY_NO_PICTURE,
   readyCommand,
   readyItems,
+  safeAlternative,
+  withoutPowerSwaps,
   readyPrompt,
   ReadyAnswerError,
   startSpeech,
@@ -156,4 +158,65 @@ describe("the learner's commands", () => {
     expect(readyCommand('constructor')).toBeNull()
     expect(readyCommand('')).toBeNull()
   })
+})
+
+test('a power swap for a power part is never offered, whoever wrote it; other substitutes stay (Nov 30)', () => {
+  // Seen on staging for the LED demo's 5 V power module.
+  expect(safeAlternative('power module', 'A 9V battery with a snap connector works for power, it just requires careful wiring.')).toBeNull()
+  for (const alt of [
+    'Two AA batteries work.',
+    'A 12 volt adapter works.',
+    'Use a bench power supply.',
+    'A USB powerbank works.',
+    'Plug it into an outlet.',
+    'Use two AA cells.',
+    'A CR2032 works.',
+    'A phone charger works.',
+    'A DC adapter works.',
+    'A wall wart works.',
+    'Use your laptop USB port.',
+    'A power-supply works.',
+    'Plug it into the wall.',
+    'A bench supply works.',
+    'A USB adapter works.',
+    'Use a USB port on your laptop.',
+    'A LiPo pack works.',
+    'Use 4 AAs.',
+    'A Li-ion cell from an old vape works.',
+    'Four AA in a holder work.',
+    'A power brick works.',
+    'A USB power pack works.',
+    'Use a USB-C port.',
+    'A lab supply works.',
+    'Power it from your laptop.',
+    'Cut the cord off an old lamp and wire it in.',
+    'A power cord from an old appliance works.',
+    'An extension lead works.',
+  ]) {
+    expect(safeAlternative('power module', alt), alt).toBeNull()
+  }
+  expect(safeAlternative('USB cable', 'A phone charging cable works for this connection.')).toBe('A phone charging cable works for this connection.')
+  // Not a power part: a cordless battery drill or a voltage tester is a fine substitute.
+  expect(safeAlternative('drill', 'A cordless battery drill works.')).toBe('A cordless battery drill works.')
+  expect(safeAlternative('power drill', 'A cordless drill with its own battery works.')).toBe('A cordless drill with its own battery works.')
+  // What Do something new saves and the Workspace tools list shows.
+  expect(withoutPowerSwaps([{ name: 'power module', alternative: 'A 9V battery works.' }, { name: 'drill', alternative: 'A screwdriver works.' }])).toEqual([
+    { name: 'power module' },
+    { name: 'drill', alternative: 'A screwdriver works.' },
+  ])
+  expect(safeAlternative('multimeter', 'A voltage tester works for this check.')).toBe('A voltage tester works for this check.')
+  expect(safeAlternative('power module', null)).toBeNull()
+  expect(safeAlternative('5V regulator', 'Wire the 9V battery straight in.')).toBeNull()
+  expect(safeAlternative('18650 cell', 'A LiPo pack works.')).toBeNull()
+  expect(safeAlternative('buck module', 'A 12V adapter works.')).toBeNull()
+  expect(safeAlternative('LM7805', 'Use a 9V battery.')).toBeNull()
+  const items = [{ name: 'power module', kind: 'part' as const, alternative: 'A 9V battery works.' }, { name: 'drill', kind: 'tool' as const, alternative: 'A 12V cordless driver works.' }]
+  const findings = [
+    { name: 'power module', seen: false, alternative: 'A 9V battery works.' },
+    { name: 'drill', seen: false, alternative: '' },
+  ]
+  expect(missingItems(items, findings)).toEqual([
+    { name: 'power module', alternative: null },
+    { name: 'drill', alternative: 'A 12V cordless driver works.' },
+  ])
 })

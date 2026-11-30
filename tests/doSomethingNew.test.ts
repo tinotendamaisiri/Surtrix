@@ -1,7 +1,7 @@
 // Do something new (Nov 29): what is turned away as dangerous, the checks on the learner's words,
 // and how the model's plan is read.
 import { describe, expect, test } from 'vitest'
-import { DANGER_FALLBACK_REASON, dangerText, NewTaskAnswerError, parseNewTaskPlan, plainlyDangerous, taskProblem } from '../src/doSomethingNew.ts'
+import { DANGER_FALLBACK_REASON, dangerText, NewTaskAnswerError, parseNewTaskPlan, plainDanger, plainlyDangerous, taskProblem } from '../src/doSomethingNew.ts'
 import { DO_SOMETHING_NEW_HASH, screenFromHash } from '../src/screenAddress.ts'
 
 describe('plainly dangerous tasks are never guided', () => {
@@ -72,4 +72,28 @@ test("the model's plan: a dangerous flag is required, text is trimmed", () => {
 
 test('#do-something-new opens the page', () => {
   expect(screenFromHash(DO_SOMETHING_NEW_HASH)).toEqual({ screen: 'do-something-new' })
+})
+
+test('a refusal by the word check names the risk (Nov 30)', () => {
+  expect(plainDanger('swap the brake discs on my truck')).toBe('Brakes that are not fitted right can fail on the road.')
+  expect(plainDanger('replace a light switch')).toBe('Outlets, switches and light fittings run on mains electricity, which can kill.')
+  expect(plainDanger('fix a gas leak')).toBe('Gas can leak, catch fire or explode.')
+  expect(plainDanger('fold a paper airplane')).toBeNull()
+  // Not mains or airbags: a socket wrench and a steering wheel cover go to the model.
+  expect(plainDanger('replace a socket wrench')).toBeNull()
+  expect(plainDanger('clean my steering wheel')).toBeNull()
+  // Removing it is airbag work.
+  expect(plainDanger('remove the steering wheel on my car')).toBe('Airbags, steering and fuel lines can seriously injure you, or fail on the road.')
+  expect(plainDanger('replace a car brake light bulb')).toBeNull()
+  for (const task of ['removing the steering wheel on my car', 'replacing my steering wheel', 'steering wheel removal', 'unbolt the steering wheel', 'change my steering wheel']) {
+    expect(plainDanger(task), task).toBe('Airbags, steering and fuel lines can seriously injure you, or fail on the road.')
+  }
+  expect(plainDanger('install a steering wheel cover')).toBeNull()
+  for (const task of ['fit a new steering wheel', 'repair my steering wheel', 'disassemble the steering wheel']) {
+    expect(plainDanger(task), task).not.toBeNull()
+  }
+  expect(plainDanger('set up my gaming steering wheel')).toBeNull()
+  expect(dangerText(plainDanger('clean my roof gutters')!)).toBe(
+    'This one is not safe to learn with an AI coach. A fall from a roof or a ladder can be fatal. Please ask a qualified professional or a Surtrix expert instead.',
+  )
 })

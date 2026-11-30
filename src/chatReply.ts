@@ -3,8 +3,8 @@
 // answer within 15 seconds), but never after a refusal for billing or quota. Cloud first
 // because Nano gave unsafe substitute advice in tests on Nov 18 (Tino's decision).
 // On device inference is single turn only (Firebase AI Logic hybrid docs, checked Nov 18),
-// so each message is one call with the recent chat written into the prompt. Text only: no
-// camera photo goes with it.
+// so each message is one call with the recent chat written into the prompt. While the camera is
+// on, the cloud call carries the bench photo too (Nov 30); Nano answers text only.
 import {
   getGenerativeModel,
   InferenceMode,
@@ -105,19 +105,24 @@ async function nanoReady(): Promise<boolean> {
 
 // The cloud gets CHAT_CLOUD_LIMIT_MS and the device DEVICE_LIMIT_MS; cloudThenDevice
 // decides what happens when the cloud cannot answer. Throws when no model can answer or the reply is not in the expected shape.
-export async function replyToChat(context: ChatContext): Promise<ChatReply> {
+// frame: the camera's picture now, as a base64 JPEG, while the camera is on (Nov 30). It goes to
+// the cloud with the message; Nano answers text only, so its prompt says the camera photo is not
+// there.
+export async function replyToChat(context: ChatContext, frame: string | null = null, cameraOn = frame !== null): Promise<ChatReply> {
   const started = performance.now()
-  const prompt = chatPrompt(context)
+  const cloudPrompt = chatPrompt({ ...context, camera: frame !== null ? 'photo' : cameraOn ? 'on-no-photo' : 'off' })
+  const devicePrompt = chatPrompt({ ...context, camera: cameraOn ? 'on-no-photo' : 'off' })
   const models = modelsFor(context)
   // Read inside each path, so a garbled cloud reply is known as one and never goes on to
   // the device.
-  const read = (result: GenerateContentResult) => ({
-    answer: parseChatReply(result.response.text(), context.savedAnswers, context.step.parts),
+  const read = (result: GenerateContentResult, photo: boolean) => ({
+    answer: parseChatReply(result.response.text(), context.savedAnswers, context.step.parts, photo),
     source: result.response.inferenceSource ?? 'unknown',
   })
+  const cloudRequest = frame ? [cloudPrompt, { type: 'inlineData' as const, inlineData: { mimeType: 'image/jpeg', data: frame } }] : cloudPrompt
   const reply = await cloudThenDevice({
-    cloud: async () => read(await models.cloud.generateContent(prompt, { timeout: CHAT_CLOUD_LIMIT_MS })),
-    device: async () => read(await withDeviceLimit(models.device.generateContent(prompt))),
+    cloud: async () => read(await models.cloud.generateContent(cloudRequest, { timeout: CHAT_CLOUD_LIMIT_MS }), frame !== null),
+    device: async () => read(await withDeviceLimit(models.device.generateContent(devicePrompt)), false),
     deviceReady: nanoReady,
     statusOf: cloudStatus,
   })

@@ -101,11 +101,31 @@ export function replyFailedText(reason: FailReason): string {
 }
 
 export const WIRING_FAILED_TEXT = 'The wiring check is not available right now. Ask an expert in the chat, or Mark done anyway.'
+export const STEP_CHECK_FAILED_TEXT = 'The step check is not available right now. Ask an expert in the chat, or Mark done anyway.'
+
+// The words around the cloud check of a step (Nov 30): wiring on electronics skills, the step
+// itself everywhere else.
+export function stepCheckWords(electronics: boolean) {
+  const what = electronics ? 'the wiring' : 'this step'
+  return {
+    electronics,
+    heading: electronics ? 'Last wiring check' : 'Last step check',
+    failed: electronics ? WIRING_FAILED_TEXT : STEP_CHECK_FAILED_TEXT,
+    checking: `Checking ${what}.`,
+    slow: `Still checking ${what}. You can carry on; the answer will show here if you stay on this step.`,
+    markToCheck: `Mark step done to check ${what}.`,
+    cameraToCheck: `Turn on the camera to check ${what}.`,
+    startCamera: electronics ? 'Start the camera to check the wiring and watch the bench.' : 'Start the camera to check each step and watch the bench.',
+    // The question the AI sends an expert after an unsure check, and the one the manual panel starts with.
+    autoQuestion: electronics ? 'The AI was not sure about this step. Is my wiring right?' : 'The AI was not sure about this step. Is it done right?',
+    panelQuestion: electronics ? 'Is my wiring right for this step?' : 'Is this step done right?',
+  }
+}
 
 // The wiring verdict, as the Last wiring check card shows it.
-export function wiringLine(stepNumber: number, check: WiringCheck): string {
+export function wiringLine(stepNumber: number, check: WiringCheck, electronics = true): string {
   const how = check.verdict === 'correct' ? '' : check.verdict === 'not yet' ? ', not yet' : ', not sure'
-  return `Step ${stepNumber}${how}: ${describeWiringCheck(check)}`
+  return `Step ${stepNumber}${how}: ${describeWiringCheck(check, electronics)}`
 }
 
 // What the coach says for a chat entry, or null for what stays silent: the learner's own

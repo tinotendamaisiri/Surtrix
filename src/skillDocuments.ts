@@ -106,7 +106,7 @@ export function isDocumentId(id: string): boolean {
 // whole skill: the steps must be exactly step-1 to step-{stepCount}, each with its number.
 export function coachSkillFromDocuments(
   id: string,
-  skill: { title: unknown; stepCount: unknown; published?: unknown; mine?: boolean; badges?: unknown; tools?: unknown },
+  skill: { title: unknown; stepCount: unknown; published?: unknown; mine?: boolean; badges?: unknown; tools?: unknown; trade?: unknown },
   steps: { id: string; data: Partial<StepDocument> }[],
   // Tool photos by tool number (#106), as data URLs.
   toolPhotos: Record<number, string> = {},
@@ -122,6 +122,7 @@ export function coachSkillFromDocuments(
     // Only a published skill carries the flag; any other skill leaves it out.
     ...(skill.published === true ? { published: true } : {}),
     ...(skill.mine === true ? { mine: true } : {}),
+    ...(typeof skill.trade === 'string' && skill.trade.trim() ? { trade: skill.trade.trim() } : {}),
     ...withToolDetails(skill.tools, toolPhotos),
     ...withBadges(skillBadges(Array.isArray(skill.badges) ? skill.badges : [], ordered.map(({ data }) => ({ badges: listOf(data.badges) })))),
     steps: ordered.map(({ id: stepDocId, data }) => ({

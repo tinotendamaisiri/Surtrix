@@ -226,6 +226,7 @@ export async function loadSkill(skillId: string): Promise<CoachSkill | null> {
         mine: skillSnapshot.get('creatorId') === userId,
         badges: skillSnapshot.get('badges'),
         tools: skillSnapshot.get('tools'),
+        trade: skillSnapshot.get('trade'),
       },
       steps.docs.map((d) => ({ id: d.id, data: d.data() as Partial<StepDocument> })),
       await toolPhotoUrls(skillRef, skillSnapshot.get('tools')),

@@ -98,9 +98,9 @@ export const JUDGE_QUESTION = 'Is my wiring right for this step?'
 
 // A new unsure check while the manual panel is open (#69) brings its own photo and words;
 // the learner's question stays if they typed one, else it is the ready made one.
-export function questionAfterNewCheck(current: string | null): string {
-  const typed = current !== null && current.trim() !== '' && current !== JUDGE_QUESTION
-  return typed ? current : JUDGE_QUESTION
+export function questionAfterNewCheck(current: string | null, ready: string = JUDGE_QUESTION): string {
+  const typed = current !== null && current.trim() !== '' && current !== ready
+  return typed ? current : ready
 }
 
 // After no saved answer fits: wait for the question already open on this step; else leave

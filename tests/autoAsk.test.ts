@@ -38,8 +38,12 @@ test('storage that is missing, unreadable or holds something else counts as no c
   expect(readAutoAskChoice(broken)).toBeNull()
   expect(() => writeAutoAskChoice('on', broken)).not.toThrow()
   const odd = fakeStore()
-  odd.setItem('surtrix.askExpertsForMe', 'yes')
+  odd.setItem('surtrix.askExpertsForMe.v2', 'yes')
   expect(readAutoAskChoice(odd)).toBeNull()
+  // A yes to the older notice, which did not say the learner's message goes too, is asked again.
+  const older = fakeStore()
+  older.setItem('surtrix.askExpertsForMe', 'on')
+  expect(readAutoAskChoice(older)).toBeNull()
 })
 
 test('an open question on the step blocks a new one, even under the limit', () => {

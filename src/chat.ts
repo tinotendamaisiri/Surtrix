@@ -355,6 +355,9 @@ export type ChatItem = { id: string; at: number } & (
   | { kind: 'to-expert'; stepId: string; text: string }
   // The can't see warning or its confirmation (#95), decided on device from Nano's readings.
   | { kind: 'bench'; stepId: string; said: 'cant-see' | 'can-see'; text: string }
+  // Get ready, before step 1 (getReady.ts): the coach's lines. checking: the check is running.
+  // source: which path answered the check, for a line about its result.
+  | { kind: 'get-ready'; stepId: string; text: string; checking?: boolean; source?: string }
 )
 
 let lastId = 0
@@ -560,9 +563,10 @@ export function chatPreview(entries: ChatEntry[], stepId: string): string {
     case 'judge-asked':
       return last.question.judgeSaid ?? last.question.question
     case 'expert-reply':
-      return `${last.question.reply?.expertName ?? 'An expert'}: ${last.question.reply?.text ?? ''}`
+      return `${last.question.reply?.expertName || 'A real expert'}: ${last.question.reply?.text ?? ''}`
     case 'bench':
     case 'to-expert':
+    case 'get-ready':
       return last.text
     default:
       return EMPTY_PREVIEW

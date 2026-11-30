@@ -12,15 +12,16 @@ export type AutoAsk = { id: string; stepId: string; said: string } & (
   | { kind: 'picking' }
   // pick: the saved answer that fits, and which model picked it, in how long.
   | { kind: 'saved'; pick: { answer: SavedAnswer; source: string; ms: number } }
-  // questionId: the question being waited on, once known.
-  | { kind: 'asking' | 'queued' | 'still-waiting'; questionId: string | null }
+  // questionId: the question being waited on, once known. frame: the bench photo it was asked
+  // with, as a base64 JPEG, shown with the notification.
+  | { kind: 'asking' | 'queued' | 'still-waiting'; questionId: string | null; frame?: string }
   | { kind: 'limit' | 'failed' | 'panel-open' }
 )
 
 // What a notification says about the run, for each state that has a status line.
 export const AUTO_ASK_STATUS: Record<Exclude<AutoAsk['kind'], 'notice' | 'saved'>, string> = {
   picking: 'Checking saved expert answers…',
-  asking: 'Asking an expert…',
+  asking: 'Not sure about this, asking a real expert…',
   queued: "An expert will be asked when you're back online.",
   'still-waiting': 'Still waiting for an expert.',
   limit: 'The AI has asked 3 experts this session. You can send this one yourself below.',
@@ -38,7 +39,9 @@ export function autoAskStatus(kind: Exclude<AutoAsk['kind'], 'notice' | 'saved'>
 // The learner's choice: on, off, or not made yet (the first time notice shows).
 export type AutoAskChoice = 'on' | 'off' | null
 
-const CHOICE_KEY = 'surtrix.askExpertsForMe'
+// Since an unsure chat reply also asks, with the learner's own message (#143), a yes given to
+// the older notice, which named only the photo and the step, is asked again: hence v2.
+const CHOICE_KEY = 'surtrix.askExpertsForMe.v2'
 
 type ChoiceStore = { getItem(key: string): string | null; setItem(key: string, value: string): void }
 

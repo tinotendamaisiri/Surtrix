@@ -1,0 +1,159 @@
+// Get ready, before step 1: what is looked for, how the model's answer is read, what the
+// coach says, and the learner's commands.
+import { describe, expect, test } from 'vitest'
+import { entrySpeech } from '../src/coachVoice.ts'
+import { chatPreview, type ChatEntry } from '../src/chat.ts'
+import { demoSkill } from '../src/demoSkill.ts'
+import {
+  missingItems,
+  missingSpeech,
+  parseReadyAnswer,
+  READY_ALL_SEEN,
+  READY_ASK,
+  READY_FAILED,
+  READY_LIMIT,
+  READY_MAX_ITEMS,
+  READY_NO_PICTURE,
+  readyCommand,
+  readyItems,
+  readyPrompt,
+  ReadyAnswerError,
+  startSpeech,
+} from '../src/getReady.ts'
+
+const steps = demoSkill.steps.map((s, i) => ({ ...s, id: `step-${i + 1}` }))
+const drillSkill = {
+  title: 'Hang a shelf',
+  toolDetails: [{ name: 'Drill', alternative: 'A screwdriver works for these screws' }, { name: 'Spirit level' }],
+  steps: [
+    { id: 's1', title: 'Mark', instruction: 'Mark the holes.', parts: ['Shelf', 'screws'], tools: ['pencil', 'drill'], doneWhen: 'Marked.' },
+    { id: 's2', title: 'Fix', instruction: 'Screw it on.', parts: ['Screws', 'bracket'], tools: ['Screwdriver'], doneWhen: 'Fixed.' },
+  ],
+}
+
+describe('what Get ready looks for', () => {
+  test("the skill's tools with their stored alternatives, then its steps' tools and parts, each once", () => {
+    expect(readyItems(drillSkill)).toEqual([
+      { name: 'Drill', kind: 'tool', alternative: 'A screwdriver works for these screws' },
+      { name: 'Spirit level', kind: 'tool' },
+      { name: 'pencil', kind: 'tool' },
+      { name: 'Screwdriver', kind: 'tool' },
+      { name: 'Shelf', kind: 'part' },
+      { name: 'screws', kind: 'part' },
+      { name: 'bracket', kind: 'part' },
+    ])
+  })
+
+  test("the demo skill's six parts; a skill with nothing listed has nothing to look for", () => {
+    expect(readyItems({ steps }).map((i) => i.name)).toEqual(['breadboard', 'LED', '220 or 330 ohm resistor', 'jumper wire', 'power module', 'USB cable'])
+    expect(readyItems({ steps: [{ ...steps[0]!, parts: [], tools: [] }] })).toEqual([])
+  })
+
+  test('at most a set number of items, so one check stays one small call', () => {
+    const many = Array.from({ length: 50 }, (_, i) => `part ${i}`)
+    expect(readyItems({ steps: [{ ...steps[0]!, parts: many }] })).toHaveLength(READY_MAX_ITEMS)
+  })
+
+  test('the prompt names the skill, its steps and the items, and treats them as data', () => {
+    const prompt = readyPrompt({ title: demoSkill.title, steps }, readyItems({ steps }))
+    expect(prompt).toContain('Skill: Light an LED with a resistor')
+    expect(prompt).toContain('1. Place the LED:')
+    expect(prompt).toContain('USB cable (part)')
+  })
+})
+
+describe("reading the model's answer", () => {
+  const items = readyItems(drillSkill)
+  const answer = (list: unknown[]) => JSON.stringify({ items: list })
+
+  test('only listed items count, each once; one the model left out counts as seen', () => {
+    const findings = parseReadyAnswer(
+      answer([
+        { name: 'drill', seen: false, alternative: 'Use a hand drill.' },
+        { name: 'Drill', seen: true, alternative: '' },
+        { name: 'Hammer', seen: false, alternative: 'x' },
+        { name: 'bracket', seen: false, alternative: '' },
+      ]),
+      items,
+    )
+    expect(findings.find((f) => f.name === 'Drill')).toEqual({ name: 'Drill', seen: false, alternative: 'Use a hand drill.' })
+    expect(findings.find((f) => f.name === 'bracket')?.seen).toBe(false)
+    expect(findings.find((f) => f.name === 'pencil')?.seen).toBe(true)
+    expect(findings.some((f) => f.name === 'Hammer')).toBe(false)
+  })
+
+  test('an answer that is not JSON or has no list is refused', () => {
+    expect(() => parseReadyAnswer('not json', items)).toThrow(ReadyAnswerError)
+    expect(() => parseReadyAnswer('{"missing":[]}', items)).toThrow(ReadyAnswerError)
+  })
+
+  test("the skill's stored alternative comes first, then the model's; none means no safe alternative", () => {
+    const findings = parseReadyAnswer(
+      answer([
+        { name: 'Drill', seen: false, alternative: 'A hand drill.' },
+        { name: 'Spirit level', seen: false, alternative: 'A phone level app works.' },
+        { name: 'bracket', seen: false, alternative: 'None' },
+        { name: 'pencil', seen: true, alternative: '' },
+      ]),
+      items,
+    )
+    expect(missingItems(items, findings)).toEqual([
+      { name: 'Drill', alternative: 'A screwdriver works for these screws' },
+      { name: 'Spirit level', alternative: 'A phone level app works.' },
+      { name: 'bracket', alternative: null },
+    ])
+  })
+})
+
+describe('what the coach says', () => {
+  test('names each missing item with what to use instead, or says plainly there is none, then the choices', () => {
+    expect(
+      missingSpeech([
+        { name: 'drill', alternative: 'a screwdriver works for these screws' },
+        { name: 'USB cable', alternative: null },
+      ]),
+    ).toBe(
+      "I can't see everything yet. No drill? A screwdriver works for these screws. No USB cable? There is no safe alternative, so get one before you start. Say \"check again\" when you have it, \"ready\" to start, or \"skip\".",
+    )
+    expect(missingSpeech([])).toBe(READY_ALL_SEEN)
+  })
+
+  test("the line before step 1 names the skill's wear badges only", () => {
+    expect(startSpeech(['safety-glasses', 'electricity'])).toBe(
+      "Let's get started. Make sure your safety kit is on: safety glasses for this one.",
+    )
+    expect(startSpeech(['gloves', 'safety-glasses'])).toBe(
+      "Let's get started. Make sure your safety kit is on: safety glasses and gloves for this one.",
+    )
+    expect(startSpeech(['electricity'])).toBe("Let's get started.")
+    expect(startSpeech(undefined)).toBe("Let's get started.")
+  })
+
+  test('every line is said and shown in the chat, except "checking"; none has a dash', () => {
+    const line = (text: string, checking = false): ChatEntry => ({ id: 'g', at: 1, kind: 'get-ready', stepId: 's1', text, checking })
+    expect(entrySpeech(line(READY_ASK))).toBe(READY_ASK)
+    expect(entrySpeech(line('Checking your bench…', true))).toBeNull()
+    expect(chatPreview([line(READY_ASK)], 's1')).toBe(READY_ASK)
+    for (const text of [READY_ASK, READY_FAILED, READY_LIMIT, READY_NO_PICTURE, READY_ALL_SEEN, missingSpeech([{ name: 'x', alternative: null }])]) {
+      expect(text).not.toMatch(/[–—]| - /)
+    }
+  })
+})
+
+describe("the learner's commands", () => {
+  test('"check again", "ready" and "skip", in any case and with punctuation or a polite word', () => {
+    expect(readyCommand('Check again')).toBe('check again')
+    expect(readyCommand('check again please.')).toBe('check again')
+    expect(readyCommand('OK, ready!')).toBe('ready')
+    expect(readyCommand("I'm ready")).toBe('ready')
+    expect(readyCommand('Skip')).toBe('skip')
+    expect(readyCommand('skip it')).toBe('skip')
+  })
+
+  test('a longer sentence or anything else is not a command', () => {
+    expect(readyCommand("I'm ready to ask about the resistor")).toBeNull()
+    expect(readyCommand('can I skip step 2')).toBeNull()
+    expect(readyCommand('constructor')).toBeNull()
+    expect(readyCommand('')).toBeNull()
+  })
+})

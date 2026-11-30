@@ -10,6 +10,7 @@ import {
   newExpertReply,
   speechTimeoutMs,
   expertSpeech,
+  AUTO_ASKING_SPEECH,
   keepForStep,
   pickVoice,
   readCoachMuted,
@@ -98,7 +99,7 @@ describe('what the coach says', () => {
   it('reads a reply, with an expert answer it used and the on device note', () => {
     expect(entrySpeech(reply(InferenceSource.IN_CLOUD))).toBe('The long leg is positive.')
     expect(entrySpeech(reply(InferenceSource.ON_DEVICE))).toBe(`The long leg is positive. ${ON_DEVICE_NOTE}`)
-    expect(entrySpeech(reply(InferenceSource.IN_CLOUD, saved))).toBe('The long leg is positive. An expert answered: The long leg.')
+    expect(entrySpeech(reply(InferenceSource.IN_CLOUD, saved))).toBe('The long leg is positive. Answer from Tino, a verified expert: The long leg.')
   })
 
   it('reads the warning on an answer after the answer, before the on device note', () => {
@@ -119,14 +120,20 @@ describe('what the coach says', () => {
     const bench: ChatEntry = { id: 'b', at: 1, kind: 'bench', stepId: 's1', said: 'cant-see', text: "I can't see the LED yet. Point the camera at your bench." }
     expect(entrySpeech(bench)).toBe(bench.text)
     const question = { id: 'q1', stepId: 's1', question: 'Which leg?', status: 'answered', reply: { text: 'The long one.', expertName: 'Tino', answeredAt: new Date(2) } }
-    expect(entrySpeech({ id: 'e', at: 2, kind: 'expert-reply', question } as unknown as ChatEntry)).toBe(expertSpeech('The long one.'))
-    expect(expertSpeech('The long one.')).toBe('An expert answered: The long one.')
+    expect(entrySpeech({ id: 'e', at: 2, kind: 'expert-reply', question } as unknown as ChatEntry)).toBe(
+      'Answer from Tino, a verified expert: The long one.',
+    )
+    expect(expertSpeech('The long one.', 'Tino')).toBe('Answer from Tino, a verified expert: The long one.')
+    expect(expertSpeech('The long one.', ' ')).toBe('Answer from a verified expert: The long one.')
   })
 
   it("reads a saved expert answer picked for the learner, but no status of asking an expert, and never the learner's own words", () => {
     const pick = { kind: 'saved', id: 'auto1', stepId: 's1', said: 'Not sure.', pick: { answer: saved } } as unknown as AutoAsk
-    expect(entrySpeech({ id: 'auto1', at: 1, kind: 'auto', auto: pick })).toBe('An expert answered: The long leg.')
-    for (const kind of ['notice', 'picking', 'panel-open', 'still-waiting', 'limit', 'failed', 'asking', 'queued']) {
+    expect(entrySpeech({ id: 'auto1', at: 1, kind: 'auto', auto: pick })).toBe('Answer from Tino, a verified expert: The long leg.')
+    // Asking a real expert is said once, when it starts.
+    const asking = { id: 'auto1', stepId: 's1', said: 'Not sure.', kind: 'asking', questionId: null } as unknown as AutoAsk
+    expect(entrySpeech({ id: 'auto1', at: 1, kind: 'auto', auto: asking })).toBe(AUTO_ASKING_SPEECH)
+    for (const kind of ['notice', 'picking', 'panel-open', 'still-waiting', 'limit', 'failed', 'queued']) {
       const auto = { id: 'auto1', stepId: 's1', said: 'Not sure.', kind, questionId: null } as unknown as AutoAsk
       expect(entrySpeech({ id: 'auto1', at: 1, kind: 'auto', auto })).toBeNull()
     }

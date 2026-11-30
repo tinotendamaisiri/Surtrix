@@ -226,7 +226,7 @@ test('a change that is news moves the notification to now; one that is not keeps
 
 test("the closed bar's preview of a notification is its status, or the saved answer", () => {
   const preview = (auto: AutoAsk) => chatPreview(chatEntries(putAuto([], auto, 1), [], steps), 's1')
-  expect(preview({ ...asking, kind: 'asking', questionId: null })).toBe('Asking an expert…')
+  expect(preview({ ...asking, kind: 'asking', questionId: null })).toBe('Not sure about this, asking a real expert…')
   expect(preview({ ...asking, kind: 'saved', pick: { answer: answers[0], source: 'on_device', ms: 900 } })).toBe('Tino: The long leg.')
 })
 
@@ -234,7 +234,7 @@ test('away from its step, a status keeps only its first sentence, with no "below
   expect(autoAskStatus('failed', true)).toBe('Could not ask an expert. You can send it yourself below.')
   expect(autoAskStatus('failed', false)).toBe('Could not ask an expert.')
   expect(autoAskStatus('limit', false)).toBe('The AI has asked 3 experts this session.')
-  expect(autoAskStatus('asking', false)).toBe('Asking an expert…')
+  expect(autoAskStatus('asking', false)).toBe('Not sure about this, asking a real expert…')
 })
 
 test('a notice, a check of saved answers or an "asking below" line goes once it is not current; asking stays', () => {

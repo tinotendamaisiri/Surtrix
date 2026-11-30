@@ -21,8 +21,9 @@ test('#new-skill opens New skill', () => {
   expect(screenFromHash('#new-skill')).toEqual({ screen: 'new-skill' })
 })
 
-test('#capture-test opens the capture test page', () => {
-  expect(screenFromHash('#capture-test')).toEqual({ screen: 'capture-test' })
+test('#capture-test opens the capture test page in local development only (#158)', () => {
+  expect(screenFromHash('#capture-test', true)).toEqual({ screen: 'capture-test' })
+  expect(screenFromHash('#capture-test', false)).toEqual({ screen: 'home' })
 })
 
 test("a phone alert's link opens the dashboard on its question (#129), and a broken one does not crash", () => {

@@ -17,10 +17,12 @@ export type ScreenAddress =
   // questionId: opened from a phone alert's link (#129), scrolled to that question.
   | { screen: 'expert'; questionId?: string }
 
-export function screenFromHash(hash: string): ScreenAddress {
+// dev: running under npm run dev (Screen.tsx passes it). The capture test page (#158) can make
+// cloud model calls, so it opens only there; on staging and live its address goes home.
+export function screenFromHash(hash: string, dev = false): ScreenAddress {
   if (hash === '#new-skill') return { screen: 'new-skill' }
   if (hash === DO_SOMETHING_NEW_HASH) return { screen: 'do-something-new' }
-  if (hash === '#capture-test') return { screen: 'capture-test' }
+  if (hash === '#capture-test' && dev) return { screen: 'capture-test' }
   if (hash === '#expert') return { screen: 'expert' }
   if (hash === SKILLS_HASH) return { screen: 'skills', tab: 'all' }
   if (hash === MY_SKILLS_HASH) return { screen: 'skills', tab: 'mine' }

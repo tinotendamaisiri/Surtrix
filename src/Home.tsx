@@ -5,7 +5,7 @@ import { CARD_BADGES } from './safety.ts'
 import './Landing.css'
 import LandingFooter from './LandingFooter.tsx'
 import { HERO_IMAGE, HERO_SMALL_IMAGE } from './landingImages.ts'
-import { exampleSkills, type CatalogSkill } from './skillCatalog.ts'
+import { catalogSkills, type CatalogSkill } from './skillCatalog.ts'
 import { cardTag, exampleLine, landingRows } from './skillsPage.ts'
 import { coachHash, DO_SOMETHING_NEW_HASH, SKILLS_HASH } from './screenAddress.ts'
 import Wordmark from './Wordmark.tsx'
@@ -115,10 +115,10 @@ function HeroPhoto() {
   )
 }
 
-// The landing's Skills section (#83): two rows of all 44 example skills from the skills
-// catalog, sliding slowly in opposite directions, and a button to the Skills page.
+// The landing's Skills section (#83): two rows of every catalog skill, the four home skills
+// first (#158), sliding slowly in opposite directions, and a button to the Skills page.
 function SkillsSection() {
-  const [top, bottom] = landingRows(exampleSkills)
+  const [top, bottom] = landingRows(catalogSkills)
   return (
     <section className="landing-skills">
       <div className="landing-glow" aria-hidden="true" />
@@ -138,7 +138,7 @@ function SkillsSection() {
       <Carousel skills={bottom} reverse />
       <div className="landing-see-all">
         <a className="landing-pill landing-pill-outline" href={SKILLS_HASH}>
-          See all {exampleSkills.length} skills
+          See all {catalogSkills.length} skills
         </a>
       </div>
     </section>
@@ -148,7 +148,7 @@ function SkillsSection() {
 // Two copies of the cards side by side, sliding by one copy per loop, so the loop never
 // shows a seam. The second copy is hidden from screen readers and, with reduced motion,
 // from view. reverse: the row slides right.
-function Carousel({ skills, reverse = false }: { skills: CatalogSkill[]; reverse?: boolean }) {
+function Carousel({ skills, reverse = false }: { skills: CatalogCard[]; reverse?: boolean }) {
   return (
     <div className="landing-marquee">
       <ul className={`landing-track${reverse ? ' landing-track-reverse' : ''}`}>
@@ -163,9 +163,12 @@ function Carousel({ skills, reverse = false }: { skills: CatalogSkill[]; reverse
   )
 }
 
+// A catalog card with its link when it has one: a home skill verified by Tino (#158).
+type CatalogCard = CatalogSkill & { href?: string }
+
 // A catalog card. A drafted skill (Nov 29) has a Start pill and no verified tick; an example
 // skill is display only, not a link (settled j).
-function SkillCard({ skill, copy = false }: { skill: CatalogSkill; copy?: boolean }) {
+function SkillCard({ skill, copy = false }: { skill: CatalogCard; copy?: boolean }) {
   return (
     <li className={copy ? 'landing-card-copy' : undefined} aria-hidden={copy || undefined}>
       <div className="landing-card">

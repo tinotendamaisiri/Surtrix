@@ -8,7 +8,7 @@ import { CARD_BADGES } from './safety.ts'
 import { AccountPill, useAccount } from './Account.tsx'
 import MySkills from './MySkills.tsx'
 import TradeChips from './TradeChips.tsx'
-import { CATALOG_SKILL_IDS, exampleSkills, pinnedSkill, quickSkills, type CatalogSkill } from './skillCatalog.ts'
+import { CATALOG_SKILL_IDS, catalogSkills, exampleSkills, pinnedSkill, quickSkills, type CatalogSkill } from './skillCatalog.ts'
 import { listPublishedSkills } from './skills.ts'
 import { coachHash, DO_SOMETHING_NEW_HASH, HOW_IT_WORKS_HASH, MY_SKILLS_HASH, SKILLS_HASH, type SkillsTab } from './screenAddress.ts'
 import {
@@ -40,7 +40,8 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
   // A drafted skill shows as its catalog card, not again under From experts.
   const shown = allSkillsShown(
     published.filter((s) => !CATALOG_SKILL_IDS.has(s.id)),
-    exampleSkills,
+    // The four home skills lead All skills too (#158).
+    catalogSkills,
     search,
     trade,
   )
@@ -184,9 +185,9 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
                 </p>
               </div>
               <div className="skills-grid">
-                {shown.examples.map((skill) => (
-                  <ExampleCard key={skill.image} skill={skill} />
-                ))}
+                {shown.examples.map((skill) =>
+                  skill.href ? <QuickCard key={skill.image} skill={{ ...skill, href: skill.href }} /> : <ExampleCard key={skill.image} skill={skill} />,
+                )}
                 {/* Only when nothing matches at all: a shown pinned card is a match. */}
                 {shown.examples.length === 0 && shown.published.length === 0 && !pinnedShown && quickShown.length === 0 && (
                   <p className="skills-empty">

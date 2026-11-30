@@ -3,7 +3,9 @@
 // card's title, trade, level and description, and saved as skills/{skillId}, created by
 // Tino's expert account and published under his name. Not reviewed yet: the cards say
 // "AI drafted · Reviewed by Tino soon", never verified. steps, minutes and badges are the
-// saved skill's, so the card matches the Workspace. Written by the seed, not by hand.
+// saved skill's, so the card matches the Workspace. Written by the seed, not by hand, except
+// that "Replace a light switch" was taken out on Nov 30 (#158): it is mains work, so its card is
+// display only and its saved skill is unpublished.
 import type { BadgeId } from './safety.ts'
 
 export type DraftedSkill = { skillId: string; steps: number; minutes: number; badges: BadgeId[] }
@@ -35,7 +37,6 @@ export const draftedSkills: Readonly<Record<string, DraftedSkill>> = {
   'Debone a whole chicken': { skillId: 'example-debone-a-whole-chicken', steps: 11, minutes: 20, badges: ['sharp-edges'] },
   'Re-caulk a bathtub': { skillId: 'example-re-caulk-a-bathtub', steps: 11, minutes: 180, badges: ['safety-glasses', 'gloves', 'fumes', 'sharp-edges'] },
   'Unclog a sink trap': { skillId: 'example-unclog-a-sink-trap', steps: 10, minutes: 20, badges: ['safety-glasses', 'gloves'] },
-  'Replace a light switch': { skillId: 'example-replace-a-light-switch', steps: 12, minutes: 20, badges: ['safety-glasses', 'electricity'] },
   'Flash an ESP32 board': { skillId: 'example-flash-an-esp32-board', steps: 10, minutes: 20, badges: ['electricity'] },
   'Build a desktop PC': { skillId: 'example-build-a-desktop-pc', steps: 10, minutes: 60, badges: ['electricity', 'sharp-edges'] },
   'Replace a phone charging port': { skillId: 'example-replace-a-phone-charging-port', steps: 12, minutes: 45, badges: ['safety-glasses', 'electricity', 'heat-burns'] },

@@ -131,14 +131,15 @@ const POWER_SWAP =
 // A substitute that swaps another source of power in for a power part: never offered, whoever
 // wrote it (Nov 30: "A 9V battery with a snap connector" for the LED demo's 5 V power module).
 // Substitutes for other items (a cordless battery drill for a drill) are left alone.
-// For a missing cable, another charger's cable is a cable, not a power swap (Nov 30: "A phone
-// charger cable works." for the demo's USB cable). For any other power part it is still a swap.
-const CHARGER_CABLE = /\bcharg(?:er|ing)(?:'s|’s)?\s+(?:cables?|leads?|cords?)\b/gi
-const CABLE_ITEM = /\b(?:cables?|leads?|cords?)\b/i
+// For a missing USB or data cable, another charger's cable or a USB cord is just a cable, not a
+// power swap (Nov 30: "A phone charger cable works." for the demo's USB cable). For a power cable
+// (a DC lead, a power cord) or any other power part, it still means a different power source.
+const CABLE_WORDS = /\b(?:charg(?:er|ing)(?:'s|’s)?|usb(?:[\s-]?c)?)\s+(?:cables?|leads?|cords?)\b/gi
+const DATA_CABLE_ITEM = /^(?!.*\b(?:power|dc|ac|mains)\b).*\b(?:usb|data)\b.*\b(?:cables?|leads?|cords?)\b/i
 
 export function safeAlternative(itemName: string, alternative: string | null): string | null {
   if (!alternative || !POWER_ITEM.test(itemName)) return alternative
-  const said = CABLE_ITEM.test(itemName) ? alternative.replace(CHARGER_CABLE, 'cable') : alternative
+  const said = DATA_CABLE_ITEM.test(itemName) ? alternative.replace(CABLE_WORDS, 'cable') : alternative
   return POWER_SWAP.test(said) ? null : alternative
 }
 

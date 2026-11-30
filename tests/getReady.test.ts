@@ -204,6 +204,10 @@ test('a power swap for a power part is never offered, whoever wrote it; other su
   // For a power part that is not a cable, a charger's cable means powering it from a charger.
   expect(safeAlternative('power module', 'A phone charger cable works.')).toBeNull()
   expect(safeAlternative('5V power supply', 'Use a USB charger lead to power it.')).toBeNull()
+  // A power cable is not a data cable: a laptop charger (often 19 V) is never its substitute.
+  expect(safeAlternative('DC power cable', 'A laptop charger lead works.')).toBeNull()
+  expect(safeAlternative('power cord', 'Your laptop charger cord works.')).toBeNull()
+  expect(safeAlternative('USB cable', 'A spare USB cord works.')).toBe('A spare USB cord works.')
   // Not a power part: a cordless battery drill or a voltage tester is a fine substitute.
   expect(safeAlternative('drill', 'A cordless battery drill works.')).toBe('A cordless battery drill works.')
   expect(safeAlternative('power drill', 'A cordless drill with its own battery works.')).toBe('A cordless drill with its own battery works.')

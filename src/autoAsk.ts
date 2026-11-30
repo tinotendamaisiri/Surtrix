@@ -133,3 +133,24 @@ export function manualSendBlocked(
 }
 
 export const MANUAL_SEND_BLOCKED = 'An expert is already being asked about this step.'
+
+// A picture this dark (average brightness out of 255) shows an expert nothing, so the AI never
+// asks one about it by itself (Nov 30: a black frame was offered to an expert); the learner is
+// told to light the bench instead.
+export const TOO_DARK_BRIGHTNESS = 20
+
+// RGBA pixels' average brightness, 0 to 255 (Rec. 709 weights).
+export function averageBrightness(rgba: ArrayLike<number>): number {
+  let sum = 0
+  const pixels = Math.floor(rgba.length / 4)
+  if (pixels === 0) return 0
+  for (let i = 0; i < pixels * 4; i += 4) sum += 0.2126 * rgba[i]! + 0.7152 * rgba[i + 1]! + 0.0722 * rgba[i + 2]!
+  return sum / pixels
+}
+
+export function tooDarkForExpert(brightness: number | null): boolean {
+  return brightness !== null && brightness < TOO_DARK_BRIGHTNESS
+}
+
+export const TOO_DARK_TEXT =
+  'The camera picture is too dark for an expert to see anything. Turn on a light or move the camera, then press Mark step done again.'

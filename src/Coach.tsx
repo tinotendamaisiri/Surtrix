@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { InferenceSource } from 'firebase/ai'
 import AskExpert, { type AskRequest, type JudgeOffer } from './AskExpert.tsx'
 import { useBenchWatch, type BenchLook, type BenchWatch } from './benchWatch.ts'
-import { grabFrameBase64 } from './cameraFrame.ts'
+import { frameBrightness, grabFrameBase64 } from './cameraFrame.ts'
 import Chat from './Chat.tsx'
 import {
   appendItem,
@@ -91,6 +91,8 @@ import {
   manualSendBlocked,
   MANUAL_SEND_BLOCKED,
   readAutoAskChoice,
+  TOO_DARK_TEXT,
+  tooDarkForExpert,
   uncountAutoAsk,
   writeAutoAskChoice,
   type AutoAsk,
@@ -906,9 +908,9 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     // A wiring check's run still choosing a saved answer is left to finish.
     const current = chatItemsRef.current.find((i) => i.id === currentAutoIdRef.current)
     if (current?.kind === 'auto' && current.auto.kind === 'picking') return
-    // The photo the AI judged, else the camera now.
+    // The photo the AI judged, else the camera now; never one too dark to show an expert anything.
     const frame = sent ?? grabFrameBase64(videoRef.current)
-    if (!frame) return
+    if (!frame || tooDarkForExpert(frameBrightness(videoRef.current))) return
     endAutoAsk()
     void runAutoAsk(s, index, { said: answer.text, frame }, newChatId(), message, true)
   }
@@ -1054,6 +1056,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
       return
     }
     const frame = grabFrameBase64(videoRef.current)
+    const brightness = frameBrightness(videoRef.current)
     // The camera is on but has no picture yet: nothing to check, so say so.
     if (!frame) {
       setWiring({ kind: 'failed', stepId: step.id })
@@ -1091,7 +1094,13 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
         setWiring({ kind: 'result', ...checked, showOn: step.id })
         // The Done mark never says a step is fine while its latest check says it is not.
         setProgress((p) => followWiringCheck(p, index, result.check.verdict))
-        if (result.check.verdict === 'unsure') handleUnsure(step, index, { said: describeWiringCheck(result.check, kind.electronics), frame })
+        if (result.check.verdict === 'unsure') {
+          // A picture too dark to show anything is not one to send an expert (Nov 30).
+          if (tooDarkForExpert(brightness)) {
+            setChatItems((items) => appendItem(items, { id: newChatId(), at: Date.now(), kind: 'to-expert', stepId: step.id, text: TOO_DARK_TEXT }))
+            openChat()
+          } else handleUnsure(step, index, { said: describeWiringCheck(result.check, kind.electronics), frame })
+        }
       }
     } catch (e) {
       if (!stillCurrent()) return

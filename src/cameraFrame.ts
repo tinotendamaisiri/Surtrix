@@ -1,3 +1,5 @@
+import { averageBrightness } from './autoAsk.ts'
+
 // The one place that grabs the camera's current frame as a JPEG: for watching the bench,
 // Ask an Expert (base64, the form askAboutFrame takes) and the capture test page.
 
@@ -23,3 +25,16 @@ export function grabFrame(video: HTMLVideoElement | null): Frame | null {
 export function grabFrameBase64(video: HTMLVideoElement | null): string | null {
   return grabFrame(video)?.base64 ?? null
 }
+
+// The picture's average brightness, 0 (black) to 255, from a small copy; null with no picture yet.
+export function frameBrightness(video: HTMLVideoElement | null): number | null {
+  if (!video || video.videoWidth === 0 || video.videoHeight === 0) return null
+  const canvas = document.createElement('canvas')
+  canvas.width = 32
+  canvas.height = 18
+  const context = canvas.getContext('2d', { willReadFrequently: true })
+  if (!context) return null
+  context.drawImage(video, 0, 0, canvas.width, canvas.height)
+  return averageBrightness(context.getImageData(0, 0, canvas.width, canvas.height).data)
+}
+

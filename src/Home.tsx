@@ -56,9 +56,6 @@ export default function Home({ section }: { section?: 'how' }) {
             <a className="landing-pill landing-pill-yellow" href={SKILLS_HASH}>
               Try the demo
             </a>
-            <a className="landing-pill landing-pill-outline" href={DO_SOMETHING_NEW_HASH}>
-              Do something new
-            </a>
             <a className="landing-pill landing-pill-outline" href="#new-skill">
               Create a skill
             </a>

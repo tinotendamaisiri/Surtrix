@@ -392,6 +392,8 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   const readyBarRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!readyId || !window.matchMedia('(max-width: 1100px)').matches) return
+    // Typing in the chat (for example "skip"): the learner stays where they are.
+    if (document.activeElement?.closest('.ws-chat')) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     readyBarRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' })
   }, [readyId])

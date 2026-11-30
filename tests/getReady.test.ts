@@ -200,6 +200,10 @@ test('a power swap for a power part is never offered, whoever wrote it; other su
   expect(safeAlternative('USB cable', 'A phone charger cable works.')).toBe('A phone charger cable works.')
   expect(safeAlternative('USB cable', 'A spare charger cord works.')).toBe('A spare charger cord works.')
   expect(safeAlternative('USB cable', 'Plug a phone charger into the module.')).toBeNull()
+  expect(safeAlternative('USB cable', "A charger's cable works.")).toBe("A charger's cable works.")
+  // For a power part that is not a cable, a charger's cable means powering it from a charger.
+  expect(safeAlternative('power module', 'A phone charger cable works.')).toBeNull()
+  expect(safeAlternative('5V power supply', 'Use a USB charger lead to power it.')).toBeNull()
   // Not a power part: a cordless battery drill or a voltage tester is a fine substitute.
   expect(safeAlternative('drill', 'A cordless battery drill works.')).toBe('A cordless battery drill works.')
   expect(safeAlternative('power drill', 'A cordless drill with its own battery works.')).toBe('A cordless drill with its own battery works.')

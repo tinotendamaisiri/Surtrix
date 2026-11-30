@@ -4,8 +4,9 @@
 // Tino's expert account and published under his name. Not reviewed yet: the cards say
 // "AI drafted · Reviewed by Tino soon", never verified. steps, minutes and badges are the
 // saved skill's, so the card matches the Workspace. Written by the seed, not by hand, except
-// that "Replace a light switch" was taken out on Nov 30 (#158): it is mains work, so its card is
-// display only and its saved skill is unpublished.
+// that two were taken out on Nov 30 and their saved skills unpublished, so their cards are
+// display only: "Replace a light switch" (#158), mains work, and "Replace front brake pads"
+// (#162), brake work, which Do something new refuses.
 import type { BadgeId } from './safety.ts'
 
 export type DraftedSkill = { skillId: string; steps: number; minutes: number; badges: BadgeId[] }
@@ -16,7 +17,6 @@ export const DRAFTED_BY = 'Tino'
 export const draftedSkills: Readonly<Record<string, DraftedSkill>> = {
   'Change the engine oil': { skillId: 'example-change-the-engine-oil', steps: 12, minutes: 45, badges: ['safety-glasses', 'gloves', 'heat-burns'] },
   'Replace a phone screen': { skillId: 'example-replace-a-phone-screen', steps: 12, minutes: 45, badges: ['safety-glasses', 'electricity', 'heat-burns', 'fumes', 'sharp-edges'] },
-  'Replace front brake pads': { skillId: 'example-replace-front-brake-pads', steps: 12, minutes: 60, badges: ['safety-glasses', 'gloves', 'respirator', 'heat-burns'] },
   'Check AC refrigerant pressure': { skillId: 'example-check-ac-refrigerant-pressure', steps: 12, minutes: 20, badges: ['safety-glasses', 'gloves'] },
   'Replace a laptop battery': { skillId: 'example-replace-a-laptop-battery', steps: 12, minutes: 20, badges: ['safety-glasses', 'electricity'] },
   'Assemble a gearbox': { skillId: 'example-assemble-a-gearbox', steps: 10, minutes: 90, badges: ['safety-glasses', 'gloves', 'heat-burns'] },

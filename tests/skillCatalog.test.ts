@@ -59,9 +59,11 @@ test('the three first aid cards, and only they, are training only, from a field 
   expect(exampleLine(other)).toBe('Example skill')
 })
 
-// Tino, Nov 29: every card but six became a real skill drafted by AI for his account. Nov 30
-// (#158): the light switch is mains work, so it went back to display only.
+// Tino, Nov 29: every card but six became a real skill drafted by AI for his account. Nov 30:
+// the light switch (#158, mains work) and the brake pads (#162, brake work) went back to
+// display only.
 const DISPLAY_ONLY = [
+  'Replace front brake pads',
   'Run a MIG tack weld',
   'Wire a control panel relay',
   'Replace a light switch',
@@ -71,18 +73,24 @@ const DISPLAY_ONLY = [
   'Apply a tourniquet',
 ]
 
-test('37 cards are drafted skills; the first aid, relay, light switch, chainsaw and welding cards stay display only', () => {
+test('36 cards are drafted skills; the first aid, relay, light switch, brake pads, chainsaw and welding cards stay display only', () => {
   const drafted = exampleSkills.filter((s) => s.skillId)
-  expect(drafted).toHaveLength(37)
+  expect(drafted).toHaveLength(36)
   expect([...exampleSkills.filter((s) => !s.skillId).map((s) => s.title)].sort()).toEqual([...DISPLAY_ONLY].sort())
   expect(Object.keys(draftedSkills).sort()).toEqual(drafted.map((s) => s.title).sort())
-  expect(DRAFTED_SKILL_IDS.size).toBe(37)
-  expect(CATALOG_SKILL_IDS.size).toBe(41)
-  expect(CATALOG_SKILL_IDS.has('example-replace-a-light-switch')).toBe(false)
-  const lightSwitch = exampleSkills.find((s) => s.title === 'Replace a light switch')!
-  expect(lightSwitch.aiDrafted).toBeUndefined()
-  expect(cardTag(lightSwitch)).toBe('EXAMPLE')
-  expect(exampleLine(lightSwitch)).toBe('Example skill')
+  expect(DRAFTED_SKILL_IDS.size).toBe(36)
+  expect(CATALOG_SKILL_IDS.size).toBe(40)
+  for (const [title, id] of [
+    ['Replace a light switch', 'example-replace-a-light-switch'],
+    ['Replace front brake pads', 'example-replace-front-brake-pads'],
+  ]) {
+    expect(CATALOG_SKILL_IDS.has(id!)).toBe(false)
+    const card = exampleSkills.find((s) => s.title === title)!
+    expect(card.aiDrafted).toBeUndefined()
+    expect(card.skillId).toBeUndefined()
+    expect(cardTag(card)).toBe('EXAMPLE')
+    expect(exampleLine(card)).toBe('Example skill')
+  }
   expect(CATALOG_SKILL_IDS.has(pinnedSkill.href.split('/')[1]!)).toBe(false)
 })
 
@@ -146,7 +154,7 @@ test('the chips are All, Electronics, then every trade once, in the order the ca
 
 test('search matches the title, trade, description and expert, in any case; a chip keeps its trade only', () => {
   const brakes = exampleSkills[0]
-  for (const words of ['brake', 'AUTO mechanics', 'caliper', 'tino', '  pads ']) expect(skillMatches(brakes, words, ALL_TRADES)).toBe(true)
+  for (const words of ['brake', 'AUTO mechanics', 'caliper', 'okafor', '  pads ']) expect(skillMatches(brakes, words, ALL_TRADES)).toBe(true)
   expect(skillMatches(brakes, 'pottery', ALL_TRADES)).toBe(false)
   expect(skillMatches(brakes, '', 'Auto mechanics')).toBe(true)
   expect(skillMatches(brakes, '', 'Welding')).toBe(false)
@@ -165,7 +173,9 @@ test('the count, the step text and the placeholder note read as designed, with n
   expect(countText(44)).toBe('44 skills')
   expect(countText(1)).toBe('1 skill')
   expect(stepsAndTime({ steps: 9, time: '60 min' })).toBe('9 steps · 60 min')
-  expect(stepsAndTime(exampleSkills[0])).toBe(`${draftedSkills['Replace front brake pads']!.steps} steps · ${draftedSkills['Replace front brake pads']!.minutes} min`)
+  const oil = exampleSkills.find((s) => s.title === 'Change the engine oil')!
+  expect(stepsAndTime(oil)).toBe(`${draftedSkills['Change the engine oil']!.steps} steps · ${draftedSkills['Change the engine oil']!.minutes} min`)
+  expect(stepsAndTime(exampleSkills[0])).toBe('9 steps · 60 min')
   expect(PLACEHOLDER_NOTE).toBe(
     'AI drafted skills are ready to start and wait for Tino to review them. Example skills are display only, with placeholder names, steps and times.',
   )

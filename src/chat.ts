@@ -188,6 +188,9 @@ export const CHAT_INSTRUCTION =
   'have the right part. Whenever you tell the learner to stop, set unsure to true. Never suggest a resistor with less resistance ' +
   'than the step asks for, mains power, a higher voltage, or leaving out a part that protects ' +
   'another. ' +
+  'When you set savedAnswerId, the saved answer is shown and read after your reply: do not repeat ' +
+  'it word for word. Answer only what it does not cover, such as what you see in the photo, or else ' +
+  'reply exactly: An expert answered this before. ' +
   "Set savedAnswerId to a saved answer's id only when that answer's question asks the same " +
   'thing as the new message; otherwise, or if in doubt, set it to "none". ' +
   "Set aboutPart to the one part from this step's parts that the learner's message asks about; " +
@@ -373,9 +376,32 @@ export function parseChatReply(text: string, answers: SavedAnswer[], parts: stri
   const words = said !== '' && kept === '' ? HOLD_CLOSER_REPLY : kept
   if (words === '' && !savedAnswer) throw new ChatReplyError(text)
   const part = typeof aboutPart === 'string' && watchedParts(parts).includes(aboutPart) ? aboutPart : null
+  // A reply that only repeats the saved answer shown with it is said once, as the expert's (Nov 30).
+  // First, so an expert's own first person words repeated are not taken for the AI's claim.
+  if (savedAnswer && repeatsSavedAnswer(words, savedAnswer.answer)) {
+    return { text: SAVED_ANSWER_LEAD, savedAnswer, unsure: unsure === true, aboutPart: part }
+  }
   if (claimsPersonOrExpert(words)) return { text: NOT_AN_EXPERT_REPLY, savedAnswer, unsure: true, aboutPart: part }
   // A reply that only claimed not to see is not a question the AI was unsure about.
   return { text: words, savedAnswer, unsure: unsure === true && words !== HOLD_CLOSER_REPLY, aboutPart: part }
+}
+
+// Said before a saved expert answer when the model's own reply only repeated it.
+export const SAVED_ANSWER_LEAD = 'An expert answered this before.'
+
+function plainWords(text: string): string[] {
+  return text.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').split(' ').filter(Boolean)
+}
+
+// "An expert answered this before:" in front of a repeat is still a repeat.
+const LEAD_IN = /^\s*(?:an\s+expert\s+(?:answered|explained|said)\s+(?:this|that)(?:\s+before)?|as\s+an\s+expert\s+(?:explained|said)(?:\s+before)?)\s*[.:,]?\s*/i
+
+// Whether the reply is the saved answer said again: its words, in order, are a run of whole words
+// in the answer. A reply with any words of its own ("Stop.") is not, so nothing it adds is lost.
+export function repeatsSavedAnswer(reply: string, saved: string): boolean {
+  const r = plainWords(reply.replace(LEAD_IN, ''))
+  if (r.length < 4) return false
+  return ` ${plainWords(saved).join(' ')} `.includes(` ${r.join(' ')} `)
 }
 
 export type FailReason = 'limited' | 'unanswered' | 'error'

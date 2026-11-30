@@ -2,11 +2,14 @@
 // the closed bar's preview.
 import { AIError, AIErrorCode } from 'firebase/ai'
 import { describe, expect, test } from 'vitest'
+import { demoAnswers } from '../src/demoSkill.ts'
 import { autoAskStatus, type AutoAsk } from '../src/autoAsk.ts'
 import {
   appendItem,
   CHAT_INSTRUCTION,
   HOLD_CLOSER_REPLY,
+  repeatsSavedAnswer,
+  SAVED_ANSWER_LEAD,
   withoutSeeingDenials,
   claimsPersonOrExpert,
   NOT_AN_EXPERT_REPLY,
@@ -632,4 +635,31 @@ describe('the camera is on (Nov 30)', () => {
     expect(withoutSeeingDenials("I can't see your board, it is too dark. Turn on a light.")).toBe("I can't see your board, it is too dark. Turn on a light.")
     expect(withoutSeeingDenials("I can't see your board, but the LED should light up. Check the legs.")).toBe('Check the legs.')
   })
+})
+
+test('a reply that only repeats the saved answer is said once, as the expert\'s (Nov 30)', () => {
+  const saved = { id: 'demo-led-in-rail', question: 'I pushed the LED straight into the red rail. Is that right?', answer: "Not for this skill. Take the LED out of the rail and put its two legs in two different rows in the middle of the breadboard. Then put the resistor between the red positive rail and the row of the LED's long leg.", expertName: 'Surtrix team', createdAt: new Date(1) }
+  // Seen on staging: the reply was the saved answer's first two sentences.
+  const json = JSON.stringify({ reply: "Not for this skill. Take the LED out of the rail and put its two legs in two different rows in the middle of the breadboard. Then put the resistor between the red positive rail and the row of the LED's long leg.", savedAnswerId: 'demo-led-in-rail', unsure: false, aboutPart: 'none' })
+  const parsed = parseChatReply(json, [saved])
+  expect(parsed.text).toBe(SAVED_ANSWER_LEAD)
+  expect(parsed.savedAnswer?.id).toBe('demo-led-in-rail')
+  // A reply that adds something of its own stays.
+  expect(repeatsSavedAnswer('Yes, an expert covered this: move the LED out of the rail first.', saved.answer)).toBe(false)
+  expect(repeatsSavedAnswer('', saved.answer)).toBe(false)
+  // A stop, or a short "No.", is the AI's own and stays.
+  expect(repeatsSavedAnswer('Stop. Take the LED out of the red rail.', saved.answer)).toBe(false)
+  expect(repeatsSavedAnswer('No.', saved.answer)).toBe(false)
+  // Through the whole reply check: a reply with its own words is kept as written.
+  const own = JSON.stringify({ reply: 'Stop. Take the LED out of the red rail.', savedAnswerId: 'demo-led-in-rail', unsure: false, aboutPart: 'none' })
+  expect(parseChatReply(own, [saved]).text).toBe('Stop. Take the LED out of the red rail.')
+})
+
+test('the real demo answer repeated, with or without a lead in, is said once', () => {
+  const saved = { id: demoAnswers[0]!.id, question: demoAnswers[0]!.question, answer: demoAnswers[0]!.answer, expertName: 'Surtrix team', createdAt: new Date(1) }
+  const firstTwo = saved.answer.split('. ').slice(0, 2).join('. ') + '.'
+  for (const reply of [firstTwo, `An expert answered this before: ${firstTwo}`, firstTwo.replace("LED's", 'LED’s')]) {
+    const json = JSON.stringify({ reply, savedAnswerId: saved.id, unsure: false, aboutPart: 'none' })
+    expect(parseChatReply(json, [saved]).text, reply).toBe(SAVED_ANSWER_LEAD)
+  }
 })

@@ -66,6 +66,7 @@ import {
   type CoachProgress,
   type CoachSkill,
   type CoachStep,
+  cameraConstraints,
   watchKind,
 } from './coach.ts'
 import {
@@ -319,10 +320,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     setCameraStarting(true)
     setCameraError(false)
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: deviceId ? { deviceId: { exact: deviceId } } : true,
-        audio: false,
-      })
+      const stream = await navigator.mediaDevices.getUserMedia(cameraConstraints(deviceId))
       if (!onScreenRef.current) {
         stream.getTracks().forEach((track) => track.stop())
         return false

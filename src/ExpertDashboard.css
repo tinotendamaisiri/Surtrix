@@ -786,3 +786,11 @@
     padding: 16px 16px 28px;
   }
 }
+/* A drafted catalog skill (Nov 29): not reviewed yet. */
+.xd-status.xd-drafted {
+  right: auto;
+  left: 12px;
+  background: rgba(15, 11, 7, 0.8);
+  color: #f4efe6;
+  border: 1px solid rgba(255, 236, 205, 0.3);
+}

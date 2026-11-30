@@ -27,6 +27,7 @@ import { shownQuestion } from './questionWording.ts'
 import { markExpertActive } from './phoneAlerts.ts'
 import { BADGES, CARD_BADGES, type BadgeId } from './safety.ts'
 import SafetyBadges from './SafetyBadges.tsx'
+import { catalogImage } from './skillCatalog.ts'
 import { coachHash, editSkillHash, expertQuestionHash, NEW_SKILL_HASH, SKILLS_HASH } from './screenAddress.ts'
 import { GoogleSignInButton } from './Account.tsx'
 import Wordmark from './Wordmark.tsx'
@@ -361,9 +362,16 @@ function YourSkills({
         <ul className="xd-grid">
           {skillsInTab(skills, tab).map((skill) => (
             <li key={skill.id} className="xd-card">
-              <a className="xd-cover" href={coachHash(skill.id)} aria-label={`Open ${skill.title}`}>
-                <img src="/brand/surtrix-mark-white-512.webp" alt="" width={56} height={56} />
+              <a
+                className="xd-cover"
+                href={coachHash(skill.id)}
+                aria-label={`Open ${skill.title}`}
+                // A drafted catalog skill (Nov 29) keeps its card's photo.
+                style={catalogImage(skill.id) ? { backgroundImage: `url(/landing/${catalogImage(skill.id)})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
+              >
+                {!catalogImage(skill.id) && <img src="/brand/surtrix-mark-white-512.webp" alt="" width={56} height={56} />}
                 <span className={`xd-status ${skill.published ? 'xd-pub' : 'xd-draft'}`}>{skill.published ? 'PUBLISHED' : 'DRAFT'}</span>
+                {catalogImage(skill.id) && <span className="xd-status xd-drafted">AI DRAFTED</span>}
               </a>
               <div className="xd-cbody">
                 {tradeLine(skill.trade, skill.level) && <p className="xd-meta">{tradeLine(skill.trade, skill.level)}</p>}

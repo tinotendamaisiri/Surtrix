@@ -1726,3 +1726,14 @@ main.workspace {
 .ws-note-said {
   color: #a89e8f;
 }
+
+/* A drafted catalog skill (Nov 29): not reviewed yet. */
+.ws-drafted {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(249, 212, 64, 0.35);
+  color: #f4efe6;
+  font-size: 13px;
+  line-height: 1.45;
+}

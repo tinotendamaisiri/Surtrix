@@ -4,7 +4,7 @@
 import { getGenerativeModel, InferenceMode, Schema, ThinkingLevel } from 'firebase/ai'
 import { ai } from './firebase'
 import { NEW_TASK_INSTRUCTION, NEW_TASK_MODEL, parseNewTaskPlan, type NewTaskPlan } from './doSomethingNew.ts'
-import { safeAlternative } from './getReady.ts'
+import { withoutPowerSwaps } from './getReady.ts'
 import { cleanSkill, skillProblem } from './skillDraft.ts'
 import { draftSkill } from './skillDraftCall.ts'
 import { saveSkill } from './skills.ts'
@@ -42,10 +42,7 @@ export async function draftAndSave(plan: NewTaskPlan, task: string): Promise<str
   const { draft } = await draftSkill({ name: plan.title || task.trim(), trade: '', level: 'Beginner', notes: plan.notes, attachments: [] })
   if (!draft) return null
   // No expert checks these drafts, so a power swap for a power part is never saved (Nov 30).
-  const tools = (draft.tools ?? []).map((t) => {
-    const alternative = safeAlternative(t.name, t.alternative ?? null)
-    return { name: t.name, ...(alternative ? { alternative } : {}) }
-  })
+  const tools = withoutPowerSwaps(draft.tools ?? [])
   const skill = cleanSkill({ ...draft, tools, title: (plan.title || draft.title).slice(0, 200), level: 'Beginner' })
   if (skillProblem(skill)) return null
   return saveSkill(skill)

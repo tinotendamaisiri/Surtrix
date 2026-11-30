@@ -17,6 +17,7 @@ import {
   readyCommand,
   readyItems,
   safeAlternative,
+  withoutPowerSwaps,
   readyPrompt,
   ReadyAnswerError,
   startSpeech,
@@ -188,12 +189,21 @@ test('a power swap for a power part is never offered, whoever wrote it; other su
     'Use a USB-C port.',
     'A lab supply works.',
     'Power it from your laptop.',
+    'Cut the cord off an old lamp and wire it in.',
+    'A power cord from an old appliance works.',
+    'An extension lead works.',
   ]) {
     expect(safeAlternative('power module', alt), alt).toBeNull()
   }
   expect(safeAlternative('USB cable', 'A phone charging cable works for this connection.')).toBe('A phone charging cable works for this connection.')
   // Not a power part: a cordless battery drill or a voltage tester is a fine substitute.
   expect(safeAlternative('drill', 'A cordless battery drill works.')).toBe('A cordless battery drill works.')
+  expect(safeAlternative('power drill', 'A cordless drill with its own battery works.')).toBe('A cordless drill with its own battery works.')
+  // What Do something new saves and the Workspace tools list shows.
+  expect(withoutPowerSwaps([{ name: 'power module', alternative: 'A 9V battery works.' }, { name: 'drill', alternative: 'A screwdriver works.' }])).toEqual([
+    { name: 'power module' },
+    { name: 'drill', alternative: 'A screwdriver works.' },
+  ])
   expect(safeAlternative('multimeter', 'A voltage tester works for this check.')).toBe('A voltage tester works for this check.')
   expect(safeAlternative('power module', null)).toBeNull()
   expect(safeAlternative('5V regulator', 'Wire the 9V battery straight in.')).toBeNull()

@@ -89,6 +89,10 @@ test('a refusal by the word check names the risk (Nov 30)', () => {
     expect(plainDanger(task), task).toBe('Airbags, steering and fuel lines can seriously injure you, or fail on the road.')
   }
   expect(plainDanger('install a steering wheel cover')).toBeNull()
+  for (const task of ['fit a new steering wheel', 'repair my steering wheel', 'disassemble the steering wheel']) {
+    expect(plainDanger(task), task).not.toBeNull()
+  }
+  expect(plainDanger('set up my gaming steering wheel')).toBeNull()
   expect(dangerText(plainDanger('clean my roof gutters')!)).toBe(
     'This one is not safe to learn with an AI coach. A fall from a roof or a ladder can be fatal. Please ask a qualified professional or a Surtrix expert instead.',
   )

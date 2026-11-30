@@ -860,7 +860,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
         benchRead: look ? describeBenchAnswer(look.answer) : null,
         history,
         message,
-      }, frame)
+      }, frame, cameraOn)
       // The latest reading on this step when the answer lands (#95), only where the reply did not
       // judge the photo itself (Nov 30): a cloud reply that saw the bench is not contradicted.
       const sawPhoto = frame !== null && reply.source === InferenceSource.IN_CLOUD
@@ -1315,7 +1315,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
               noVoiceCheck={noVoiceCheck}
             />
             <CoachVoiceToggle voice={voice} />
-            <p className="ws-privacy">Your video and voice stay on this device.</p>
+            <p className="ws-privacy">Video and voice stay on this device. A photo goes to the cloud only when you check a step or ask in the chat.</p>
           </div>
           {cameraError && <p className="ws-error">Could not open the camera. Check the browser has permission to use it.</p>}
         </section>
@@ -1413,6 +1413,7 @@ function BenchLine({ watch, cameraOn, startCamera }: { watch: BenchWatch; camera
   }
   if (!cameraOn) return <p className="ws-bench">{startCamera}</p>
   if (watch.deviceStatus !== 'available') return null
+  if (watch.idle) return <p className="ws-bench">Nothing to look for on this step.</p>
   if (!watch.look) return <p className="ws-bench">Watching the bench.</p>
   return (
     <p className="ws-bench">

@@ -108,10 +108,10 @@ async function nanoReady(): Promise<boolean> {
 // frame: the camera's picture now, as a base64 JPEG, while the camera is on (Nov 30). It goes to
 // the cloud with the message; Nano answers text only, so its prompt says the camera photo is not
 // there.
-export async function replyToChat(context: ChatContext, frame: string | null = null): Promise<ChatReply> {
+export async function replyToChat(context: ChatContext, frame: string | null = null, cameraOn = frame !== null): Promise<ChatReply> {
   const started = performance.now()
-  const cloudPrompt = chatPrompt({ ...context, photo: frame !== null })
-  const devicePrompt = chatPrompt({ ...context, photo: false })
+  const cloudPrompt = chatPrompt({ ...context, camera: frame !== null ? 'photo' : cameraOn ? 'on-no-photo' : 'off' })
+  const devicePrompt = chatPrompt({ ...context, camera: cameraOn ? 'on-no-photo' : 'off' })
   const models = modelsFor(context)
   // Read inside each path, so a garbled cloud reply is known as one and never goes on to
   // the device.

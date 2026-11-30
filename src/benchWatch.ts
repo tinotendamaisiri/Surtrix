@@ -72,6 +72,8 @@ async function askNano(model: GenerativeModel, parts: string[], kind: WatchKind,
 }
 
 export type BenchWatch = {
+  // The step has nothing to look for, so nothing is asked.
+  idle: boolean
   deviceStatus: DeviceModelStatus | null
   // While Chrome downloads the model after a click, else null.
   downloadPercent: number | null
@@ -115,7 +117,9 @@ export function useBenchWatch(
     return () => document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [])
 
-  const watching = cameraOn && visible && deviceStatus === 'available'
+  // A step with nothing to look for (no parts, and no LED to watch) asks Nano nothing (Nov 30).
+  const idle = !led && parts.every((p) => p.trim() === '')
+  const watching = cameraOn && visible && deviceStatus === 'available' && !idle
 
   useEffect(() => {
     if (!watching) return
@@ -164,6 +168,7 @@ export function useBenchWatch(
   }
 
   return {
+    idle,
     deviceStatus,
     downloadPercent,
     look: cameraOn && latest?.stepId === stepId ? latest : null,

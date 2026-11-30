@@ -175,8 +175,9 @@ export const CHAT_INSTRUCTION =
   'When a camera photo is given, you can see the bench through the camera: answer questions about ' +
   'the bench from the photo, use the camera report only as a hint that may be wrong, and never say ' +
   'that you cannot see the bench. If the photo does not show what was asked clearly, say what you ' +
-  'can see and ask the learner to hold it closer to the camera. When no photo is given, the camera ' +
-  'is off: say so and ask the learner to start the camera if they want you to look. ' +
+  'can see and ask the learner to hold it closer to the camera. When the camera is on but no photo ' +
+  'came with this message, say you could not get a picture this time and ask them to ask again in a ' +
+  'moment. When the camera is off, say so and ask the learner to start it if they want you to look. ' +
   'Basic facts: resistors and jumper wires work either way round; an LED works only one way ' +
   'round, with its long leg on the positive side. ' +
   'Any part or value the step names is right for this step: when the step names two values, ' +
@@ -209,8 +210,9 @@ export type ChatContext = {
   // Earlier messages, oldest first. Only the last HISTORY_SIZE are used.
   history: ChatTurn[]
   message: string
-  // A photo of the bench goes with this message (the camera is on, Nov 30).
-  photo?: boolean
+  // The camera (Nov 30): on with a photo of the bench going with this message, on but with no
+  // photo this time (no picture yet, or Nano answering, which takes text only), or off.
+  camera?: 'photo' | 'on-no-photo' | 'off'
 }
 
 export function chatPrompt(c: ChatContext): string {
@@ -236,7 +238,11 @@ export function chatPrompt(c: ChatContext): string {
     ...partsAndTools,
     `Done when: ${c.step.doneWhen}`,
     `Camera report (may be wrong): ${c.benchRead ?? 'none'}`,
-    c.photo ? 'Camera: on. The photo below is the bench right now.' : 'Camera: off. No photo.',
+    c.camera === 'photo'
+      ? 'Camera: on. The photo below is the bench right now.'
+      : c.camera === 'on-no-photo'
+        ? 'Camera: on, but no photo came with this message.'
+        : 'Camera: off. No photo.',
     `Saved expert answers for this step:\n${saved}`,
     `Recent chat:\n${chat}`,
     `Learner's new message: ${c.message.trim()}`,
@@ -326,13 +332,18 @@ export const TO_EXPERT_PHOTO_TOO_LARGE = "I'm the AI coach. The photo is too lar
 export const TO_EXPERT_NO_PICTURE = "I'm the AI coach. The camera has no picture yet: press Take photo, then Send, and a real expert will answer here."
 export const TO_EXPERT_OFFLINE = "I'm the AI coach. Your question will go to a real expert as soon as you are back online. Their answer will show here."
 
-// "I am an AI coach and cannot see your bench": never true while the camera is on (Nov 30).
-const DENIES_SEEING = /\b(?:can\s*not|cannot|can'?t|can’t|unable\s+to|not\s+able\s+to|don'?t\s+have\s+(?:a\s+way|eyes|vision))\b[^.!?]*\b(?:see|view|look\s+at)\b[^.!?]*\b(?:bench|board|work|setup|table|desk|you)\b/i
+// "I am an AI coach and cannot see your bench": never true while the camera is on (Nov 30). Only
+// the coach saying it can not see the bench itself: "I can't see a resistor on your board yet" and
+// "if you can't see the crease" are real answers and stay.
+const DENIES_SEEING = [
+  /\bI\b[^.!?]{0,60}?\b(?:can\s*not|cannot|can'?t|can’t|am\s+unable\s+to|am\s+not\s+able\s+to)\s+(?:actually\s+)?(?:see|view|look\s+at)\s+(?:your|the)\s+(?:bench|board|work|workspace|setup|table|desk|camera|video|photo|picture)\b/i,
+  /\bI\s+(?:do\s+not|don'?t|don’t)\s+have\s+(?:eyes|vision|a\s+way\s+to\s+see|access\s+to\s+(?:your\s+)?(?:camera|video))\b/i,
+]
 
 // The reply's sentences that do not say the coach can not see the bench.
 export function withoutSeeingDenials(text: string): string {
   return (text.match(/[^.!?]+[.!?]*\s*/g) ?? [text])
-    .filter((sentence) => !DENIES_SEEING.test(sentence))
+    .filter((sentence) => !DENIES_SEEING.some((denial) => denial.test(sentence)))
     .join('')
     .trim()
 }

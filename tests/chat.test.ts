@@ -602,8 +602,10 @@ test('a message that went to an expert is not chat history for the AI (#139)', (
 describe('the camera is on (Nov 30)', () => {
   test('the prompt says whether a photo of the bench goes with the message', () => {
     const base = { skillTitle: 'Fold a paper airplane', stepNumber: 1, stepCount: 8, step: { title: 'Lay the paper flat', instruction: 'Lay it flat.', parts: ['sheet of printer paper'], tools: [], doneWhen: 'Flat.' }, savedAnswers: [], benchRead: 'Seen: sheet of printer paper.', history: [], message: 'Can you see the paper now?' }
-    expect(chatPrompt({ ...base, photo: true })).toContain('Camera: on. The photo below is the bench right now.')
-    expect(chatPrompt({ ...base, photo: true })).toContain('Camera report (may be wrong): Seen: sheet of printer paper.')
+    expect(chatPrompt({ ...base, camera: 'photo' })).toContain('Camera: on. The photo below is the bench right now.')
+    expect(chatPrompt({ ...base, camera: 'photo' })).toContain('Camera report (may be wrong): Seen: sheet of printer paper.')
+    // On, but no picture this time (just started, or Nano answering): never "start the camera".
+    expect(chatPrompt({ ...base, camera: 'on-no-photo' })).toContain('Camera: on, but no photo came with this message.')
     expect(chatPrompt(base)).toContain('Camera: off. No photo.')
   })
 
@@ -616,7 +618,15 @@ describe('the camera is on (Nov 30)', () => {
     expect(only.unsure).toBe(false)
     // Without a photo the reply stands as given.
     expect(parseChatReply(json("I can't see your bench: start the camera."), [], [], false).text).toBe("I can't see your bench: start the camera.")
-    // Saying a part is not in the photo is a real answer, kept.
-    expect(withoutSeeingDenials("I can't see the LED in the photo yet. Hold it closer.")).toBe("I can't see the LED in the photo yet. Hold it closer.")
+    // Saying a part is not in the photo, or advice to the learner, is a real answer, kept.
+    for (const kept of [
+      "I can't see the LED in the photo yet. Hold it closer.",
+      "I can't see a resistor on your board yet.",
+      "If you can't see the crease, turn the sheet over on the table.",
+    ]) {
+      expect(withoutSeeingDenials(kept)).toBe(kept)
+    }
+    expect(withoutSeeingDenials("I don't have eyes. The paper is flat.")).toBe('The paper is flat.')
+    expect(withoutSeeingDenials("As an AI, I can't see your board. Fold it in half.")).toBe('Fold it in half.')
   })
 })

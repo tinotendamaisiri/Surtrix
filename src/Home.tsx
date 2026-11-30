@@ -120,11 +120,12 @@ function SkillsSection() {
         <h2>
           Every procedure becomes a skill
           <br />
-          <span className="landing-gradient">verified by experts.</span>
+          <span className="landing-gradient">with an expert behind it.</span>
         </h2>
         <p>
-          Skills checked by real experts, from auto mechanics, welding and electronics to cooking, home repair, first aid,
-          crafts and lab science. Or create your own from any procedure.
+          Skills from auto mechanics and electronics to cooking, home repair, crafts and lab science. A Surtrix expert answers
+          your questions, and skills drafted with AI say so until the expert reviews them. Or create your own from any
+          procedure.
         </p>
       </div>
       <Carousel skills={top} />
@@ -207,7 +208,7 @@ const steps: { number: string; where: string; title: string; text: string; icon:
     number: '01',
     where: 'YOU OR AN EXPERT',
     title: 'Pick or create a skill',
-    text: 'Pick a skill verified by experts, or make one from what you already have: documents, photos, a video, a YouTube link or a voice note. Surtrix drafts the steps, tools and safety badges, and you check them.',
+    text: 'Pick a skill, or make one from what you already have: documents, photos, a video, a YouTube link or a voice note. Surtrix drafts the steps, tools and safety badges, and you check them.',
     icon: (
       <>
         <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />

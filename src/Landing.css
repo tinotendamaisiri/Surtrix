@@ -528,7 +528,8 @@ main.landing {
 .landing-card {
   box-sizing: border-box;
   width: 300px;
-  height: 380px;
+  /* Room for a drafted skill's Start pill (Nov 29). */
+  height: 436px;
   overflow: hidden;
   display: flex;
   flex-direction: column;

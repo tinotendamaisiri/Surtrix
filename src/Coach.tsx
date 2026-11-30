@@ -98,6 +98,8 @@ import {
 } from './autoAsk.ts'
 import { ExpertsCard, PartsList, SafetyList, StepList, ToolsList, WorkspaceShell, WorkspaceTopBar } from './WorkspacePanels.tsx'
 import SafetyBadges from './SafetyBadges.tsx'
+import { CATALOG_SKILL_IDS } from './skillCatalog.ts'
+import { AI_DRAFTED_LINE } from './skillsPage.ts'
 import {
   missingSpeech,
   READY_ASK,
@@ -1329,6 +1331,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
                 {progress.done[progress.stepIndex] && <span className="ws-done-mark">DONE</span>}
               </p>
               <h2>{step.title}</h2>
+              {CATALOG_SKILL_IDS.has(skill.id) && <p className="ws-drafted">{AI_DRAFTED_LINE}. Ask an expert before any risky step.</p>}
               <SafetyBadges badges={step.badges} className="ws-step-badges" />
               <p className="ws-instruction">{step.instruction}</p>
               {step.parts.length > 0 && (

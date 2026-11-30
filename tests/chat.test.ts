@@ -7,6 +7,8 @@ import {
   appendItem,
   CHAT_INSTRUCTION,
   HOLD_CLOSER_REPLY,
+  repeatsSavedAnswer,
+  SAVED_ANSWER_LEAD,
   withoutSeeingDenials,
   claimsPersonOrExpert,
   NOT_AN_EXPERT_REPLY,
@@ -632,4 +634,16 @@ describe('the camera is on (Nov 30)', () => {
     expect(withoutSeeingDenials("I can't see your board, it is too dark. Turn on a light.")).toBe("I can't see your board, it is too dark. Turn on a light.")
     expect(withoutSeeingDenials("I can't see your board, but the LED should light up. Check the legs.")).toBe('Check the legs.')
   })
+})
+
+test('a reply that only repeats the saved answer is said once, as the expert\'s (Nov 30)', () => {
+  const saved = { id: 'demo-led-in-rail', question: 'I pushed the LED straight into the red rail. Is that right?', answer: "Not for this skill. Take the LED out of the rail and put its two legs in two different rows in the middle of the breadboard. Then put the resistor between the red positive rail and the row of the LED's long leg.", expertName: 'Surtrix team', createdAt: new Date(1) }
+  // Seen on staging: the reply was the saved answer's first two sentences.
+  const json = JSON.stringify({ reply: "Not for this skill. Take the LED out of the rail and put its two legs in two different rows in the middle of the breadboard. Then put the resistor between the red positive rail and the row of the LED's long leg.", savedAnswerId: 'demo-led-in-rail', unsure: false, aboutPart: 'none' })
+  const parsed = parseChatReply(json, [saved])
+  expect(parsed.text).toBe(SAVED_ANSWER_LEAD)
+  expect(parsed.savedAnswer?.id).toBe('demo-led-in-rail')
+  // A reply that adds something of its own stays.
+  expect(repeatsSavedAnswer('Yes, an expert covered this: move the LED out of the rail first.', saved.answer)).toBe(false)
+  expect(repeatsSavedAnswer('', saved.answer)).toBe(false)
 })

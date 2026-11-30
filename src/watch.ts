@@ -115,8 +115,7 @@ export function describeBenchAnswer(answer: BenchAnswer): string {
     return names.length === 0 ? [] : [`${label}: ${names.join(', ')}.`]
   }
   const led = answer.ledLit === null ? [] : [ledText[answer.ledLit]]
-  const words = [...group('Seen', 'yes'), ...group('Not seen', 'no'), ...group('Not sure', 'not sure'), ...led].join(' ')
-  return words || 'Nothing from this step seen yet.'
+  return [...group('Seen', 'yes'), ...group('Not seen', 'no'), ...group('Not sure', 'not sure'), ...led].join(' ')
 }
 
 // The can't see warning (#95): Nano's readings, one at a time, decide when the coach says

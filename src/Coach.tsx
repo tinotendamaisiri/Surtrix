@@ -1068,7 +1068,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     runRef.current++
     endAutoAsk()
     try {
-      const result = await checkWiring(step, frame, controller.signal)
+      const result = await checkWiring(step, frame, controller.signal, kind.electronics)
       if (!stillCurrent()) return
       endWiringCheck()
       const checked = { stepId: step.id, stepNumber: index + 1, result }
@@ -1082,7 +1082,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
         setWiring({ kind: 'result', ...checked, showOn: step.id })
         // The Done mark never says a step is fine while its latest check says it is not.
         setProgress((p) => followWiringCheck(p, index, result.check.verdict))
-        if (result.check.verdict === 'unsure') handleUnsure(step, index, { said: describeWiringCheck(result.check), frame })
+        if (result.check.verdict === 'unsure') handleUnsure(step, index, { said: describeWiringCheck(result.check, kind.electronics), frame })
       }
     } catch (e) {
       if (!stillCurrent()) return
@@ -1143,7 +1143,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   // to the step it moves on to, so the step change does not drop it.
   useEffect(() => {
     if (wiring?.kind === 'result') {
-      voice.say({ id: `wiring-${Date.now()}`, stepId: wiring.showOn, text: wiringLine(wiring.stepNumber, wiring.result.check) })
+      voice.say({ id: `wiring-${Date.now()}`, stepId: wiring.showOn, text: wiringLine(wiring.stepNumber, wiring.result.check, kind.electronics) })
     } else if (wiring?.kind === 'failed') {
       voice.say({ id: `wiring-${Date.now()}`, stepId: wiring.stepId, text: words.failed })
     }
@@ -1315,7 +1315,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
               noVoiceCheck={noVoiceCheck}
             />
             <CoachVoiceToggle voice={voice} />
-            <p className="ws-privacy">Video and voice stay on this device. A photo goes to the cloud only when you check a step or ask in the chat.</p>
+            <p className="ws-privacy">Video and voice stay on this device. A photo goes to the cloud when Get ready checks your bench, you check a step, or you ask in the chat.</p>
           </div>
           {cameraError && <p className="ws-error">Could not open the camera. Check the browser has permission to use it.</p>}
         </section>
@@ -1459,7 +1459,7 @@ function WiringCard({
     <>
       <p className={`ws-wiring-line ${check.verdict === 'not yet' ? 'ws-not-yet' : ''}`}>
         <span aria-hidden="true">{correct ? '✓ ' : check.verdict === 'not yet' ? '✗ ' : '? '}</span>
-        {wiringLine(shown.stepNumber, check)}
+        {wiringLine(shown.stepNumber, check, words.electronics)}
       </p>
       <p className="ws-mono ws-wiring-meta">
         {(sourceText[source] ?? source).toUpperCase()} · {ms.toLocaleString('en-US')} MS

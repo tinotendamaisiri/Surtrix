@@ -80,11 +80,15 @@ export function parseWiringCheck(answer: string): WiringCheck {
   return check
 }
 
+// The same check on a skill that is not electronics (Nov 30): no wiring words.
+export const STEP_CHECK_SYSTEM_PROMPT = WIRING_SYSTEM_PROMPT.replace('hands-on electronics work', 'hands-on work')
+
 // The words shown under the step, and handed to Ask an Expert when the check is unsure.
-export function describeWiringCheck(check: WiringCheck): string {
+// electronics: the skill is electronics, so a correct step is "the wiring" (Nov 30).
+export function describeWiringCheck(check: WiringCheck, electronics = true): string {
   switch (check.verdict) {
     case 'correct':
-      return 'The wiring looks right.'
+      return electronics ? 'The wiring looks right.' : 'This step looks right.'
     case 'not yet':
       return [check.whatIsWrong, check.whatToMove].filter((part) => part !== '').join(' ')
     case 'unsure':

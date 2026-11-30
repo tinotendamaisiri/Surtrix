@@ -6,6 +6,7 @@ import type { Step } from './skill.ts'
 import {
   parseWiringCheck,
   WIRING_MODEL,
+  STEP_CHECK_SYSTEM_PROMPT,
   WIRING_SYSTEM_PROMPT,
   WIRING_VERDICTS,
   wiringPrompt,
@@ -21,25 +22,30 @@ const verdictSchema = Schema.object({
   propertyOrdering: ['verdict', 'whatIsWrong', 'whatToMove'],
 })
 
-const wiringModel = getGenerativeModel(ai, {
-  mode: InferenceMode.ONLY_IN_CLOUD,
-  inCloudParams: {
-    model: WIRING_MODEL,
-    systemInstruction: WIRING_SYSTEM_PROMPT,
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: verdictSchema,
-      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+// The same model and verdicts for every skill; only electronics skills are told the bench is
+// electronics work (Nov 30).
+const checkModel = (systemInstruction: string) =>
+  getGenerativeModel(ai, {
+    mode: InferenceMode.ONLY_IN_CLOUD,
+    inCloudParams: {
+      model: WIRING_MODEL,
+      systemInstruction,
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: verdictSchema,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      },
     },
-  },
-})
+  })
+const wiringModel = checkModel(WIRING_SYSTEM_PROMPT)
+const stepModel = checkModel(STEP_CHECK_SYSTEM_PROMPT)
 
 export type WiringResult = { check: WiringCheck; source: string; at: Date; ms: number }
 
 // One cloud call per Mark step done click. Throws when the call fails, is cancelled through
 // signal, or the answer does not pass the checks in src/wiring.ts. Cancelling does not stop
 // Google from charging for the call.
-export async function checkWiring(step: Omit<Step, 'tools'>, jpegBase64: string, signal: AbortSignal): Promise<WiringResult> {
+export async function checkWiring(step: Omit<Step, 'tools'>, jpegBase64: string, signal: AbortSignal, electronics = true): Promise<WiringResult> {
   const started = performance.now()
   // The SDK ignores the signal while it gets the App Check token, so the coach also stops
   // waiting by itself the moment the signal fires.
@@ -49,7 +55,7 @@ export async function checkWiring(step: Omit<Step, 'tools'>, jpegBase64: string,
     else signal.addEventListener('abort', stop, { once: true })
   })
   const result = await Promise.race([
-    wiringModel.generateContent(
+    (electronics ? wiringModel : stepModel).generateContent(
       [wiringPrompt(step), { type: 'inlineData', inlineData: { mimeType: 'image/jpeg', data: jpegBase64 } }],
       { signal },
     ),

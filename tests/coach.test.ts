@@ -1,3 +1,4 @@
+import { describeWiringCheck, STEP_CHECK_SYSTEM_PROMPT } from '../src/wiring.ts'
 import { watchKind } from '../src/coach.ts'
 import { stepCheckWords } from '../src/coachVoice.ts'
 // Moving through a skill's steps on the coach screen.
@@ -102,7 +103,10 @@ describe('electronics words only where they fit (Nov 30)', () => {
   test('elsewhere the card is the Last step check, with neutral words', () => {
     const words = stepCheckWords(false)
     expect(words.heading).toBe('Last step check')
-    for (const text of Object.values(words)) expect(text).not.toMatch(/wiring|LED/)
+    for (const text of Object.values(words)) if (typeof text === 'string') expect(text).not.toMatch(/wiring|LED/)
+    expect(describeWiringCheck({ verdict: 'correct', whatIsWrong: '', whatToMove: '' }, false)).toBe('This step looks right.')
+    expect(describeWiringCheck({ verdict: 'correct', whatIsWrong: '', whatToMove: '' })).toBe('The wiring looks right.')
+    expect(STEP_CHECK_SYSTEM_PROMPT).not.toContain('electronics')
     expect(stepCheckWords(true).heading).toBe('Last wiring check')
   })
 })

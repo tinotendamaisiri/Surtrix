@@ -108,6 +108,7 @@ export const STEP_CHECK_FAILED_TEXT = 'The step check is not available right now
 export function stepCheckWords(electronics: boolean) {
   const what = electronics ? 'the wiring' : 'this step'
   return {
+    electronics,
     heading: electronics ? 'Last wiring check' : 'Last step check',
     failed: electronics ? WIRING_FAILED_TEXT : STEP_CHECK_FAILED_TEXT,
     checking: `Checking ${what}.`,
@@ -122,9 +123,9 @@ export function stepCheckWords(electronics: boolean) {
 }
 
 // The wiring verdict, as the Last wiring check card shows it.
-export function wiringLine(stepNumber: number, check: WiringCheck): string {
+export function wiringLine(stepNumber: number, check: WiringCheck, electronics = true): string {
   const how = check.verdict === 'correct' ? '' : check.verdict === 'not yet' ? ', not yet' : ', not sure'
-  return `Step ${stepNumber}${how}: ${describeWiringCheck(check)}`
+  return `Step ${stepNumber}${how}: ${describeWiringCheck(check, electronics)}`
 }
 
 // What the coach says for a chat entry, or null for what stays silent: the learner's own

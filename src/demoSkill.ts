@@ -16,6 +16,8 @@ export const DEMO_EXPERT_NAME = 'Surtrix team'
 // Change this text only through the seed script, and keep the 4 steps in this order.
 export const demoSkill: Skill = {
   title: 'Light an LED with a resistor',
+  // Safety glasses for the whole skill (Tino, Nov 29), so the coach names them before step 1.
+  badges: ['safety-glasses'],
   steps: [
     {
       title: 'Place the LED',

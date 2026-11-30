@@ -464,17 +464,18 @@ describe('demo skill', () => {
     const steps = await assertSucceeds(getDocs(query(collection(db, `skills/${DEMO_SKILL_ID}/steps`), orderBy('number'))))
     const loaded = coachSkillFromDocuments(
       DEMO_SKILL_ID,
-      { title: data.title, stepCount: data.stepCount },
+      // As src/skills.ts reads it, with the skill's own badges.
+      { title: data.title, stepCount: data.stepCount, badges: data.badges },
       steps.docs.map((d) => ({ id: d.id, data: d.data() as Partial<StepDocument> })),
     )
     expect(loaded).toEqual({
       id: DEMO_SKILL_ID,
       title: demoSkill.title,
-      // Read from the steps; the card reads the skill's own badges field (#104).
-      badges: ['electricity'],
+      // Read from the skill and its steps; the card reads the skill's own badges field (#104).
+      badges: ['safety-glasses', 'electricity'],
       steps: demoSkill.steps.map((s, i) => ({ id: `step-${i + 1}`, ...s })),
     })
-    expect(data.badges).toEqual(['electricity'])
+    expect(data.badges).toEqual(['safety-glasses', 'electricity'])
   })
 
   test('the seeded demo skill is in no learner\'s own list', async () => {

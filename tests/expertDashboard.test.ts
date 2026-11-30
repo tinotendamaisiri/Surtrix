@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { learnersHelped, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine, dashboardTitle, newQuestions, notificationText } from '../src/expertDashboard.ts'
+import { answeredLine, learnersHelped, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine, dashboardTitle, newQuestions, notificationText } from '../src/expertDashboard.ts'
 import { photoUrlOf, savedAnswerFromDocument } from '../src/savedAnswerPick.ts'
 const skill = (id: string, published: boolean) => ({ id, published })
 const skills = [skill('a', true), skill('b', false), skill('c', true)]
@@ -76,5 +76,14 @@ describe('new question alerts on the dashboard (#134)', () => {
       title: 'New question: Light an LED, step 2',
       body: 'Is the resistor in the right row?',
     })
+  })
+})
+
+describe('who answered a question (Nov 29)', () => {
+  test('the card and the panel say who answered and when, wherever they answered', () => {
+    const now = new Date(Date.UTC(2026, 10, 30, 12))
+    expect(answeredLine('Tino', new Date(now.getTime() - 2 * 60_000), now)).toBe('Answered by Tino · 2 min ago')
+    expect(answeredLine('Tino', null, now)).toBe('Answered by Tino')
+    expect(answeredLine(' ', new Date(now.getTime() - 30_000), now)).toBe('Answered by an expert · just now')
   })
 })

@@ -19,7 +19,7 @@ export const NEW_TASK_INSTRUCTION =
   'Otherwise set dangerous to false and write in notes the standard procedure an experienced instructor would teach: ' +
   '"Tools:" each tool, with a common substitute only if it is just as safe ("No X? Y works."), or none; ' +
   '"Parts and materials:"; "Safety:" only real risks and what to wear; "Steps:" 4 to 10 numbered steps, each with what to do and ' +
-  'how the learner can see it is done. Give a short title for the task. Plain English, short sentences, no dashes as punctuation. ' +
+  'how the learner can see it is done. Give a short title for the task in sentence case. Plain English, short sentences, no dashes as punctuation. ' +
   'If the words are not a hands on task, set dangerous to false and leave notes empty.'
 
 // Plainly dangerous words: never guided, whatever the model says.
@@ -89,6 +89,21 @@ export const DANGER_FALLBACK_REASON = 'It can seriously hurt you if one step goe
 export function dangerText(reason: string): string {
   const why = reason.trim() || DANGER_FALLBACK_REASON
   return `This one is not safe to learn with an AI coach. ${/[.!?]$/.test(why) ? why : `${why}.`} Please ask a qualified professional or a Surtrix expert instead.`
+}
+
+// Titles are sentence case everywhere in Surtrix; the model often gives Title Case ("Tie a
+// Shoelace Bow"). Only a title with every long word capitalised is changed, and acronyms (USB) and
+// the first word keep their capitals.
+// An acronym (USB, ESP32) or a name with a capital inside (MacBook, Wi-Fi, AirPods) is kept as written.
+function keepsCase(word: string): boolean {
+  return /^[A-Z0-9-]{2,}$/.test(word) || /^.[^A-Z]*[A-Z]/.test(word.slice(1) ? word : '') || word === 'I'
+}
+
+export function sentenceCaseTitle(title: string): string {
+  const words = title.trim().split(/\s+/)
+  const long = words.slice(1).filter((w) => w.length > 3 && !keepsCase(w))
+  if (long.length === 0 || !long.every((w) => /^[A-Z][a-z]/.test(w))) return title.trim()
+  return words.map((w, i) => (i === 0 || keepsCase(w) ? w : w.charAt(0).toLowerCase() + w.slice(1))).join(' ')
 }
 
 export const NOT_A_TASK_TEXT = 'Surtrix could not turn that into hands on steps. Try a task you do with your hands, for example "fold a paper airplane".'

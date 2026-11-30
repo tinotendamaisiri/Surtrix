@@ -3,7 +3,7 @@
 // it is saved to the learner's My skills. All through firebase/ai with App Check.
 import { getGenerativeModel, InferenceMode, Schema, ThinkingLevel } from 'firebase/ai'
 import { ai } from './firebase'
-import { NEW_TASK_INSTRUCTION, NEW_TASK_MODEL, parseNewTaskPlan, type NewTaskPlan } from './doSomethingNew.ts'
+import { NEW_TASK_INSTRUCTION, NEW_TASK_MODEL, parseNewTaskPlan, sentenceCaseTitle, type NewTaskPlan } from './doSomethingNew.ts'
 import { withoutPowerSwaps } from './getReady.ts'
 import { cleanSkill, skillProblem } from './skillDraft.ts'
 import { draftSkill } from './skillDraftCall.ts'
@@ -43,7 +43,7 @@ export async function draftAndSave(plan: NewTaskPlan, task: string): Promise<str
   if (!draft) return null
   // No expert checks these drafts, so a power swap for a power part is never saved (Nov 30).
   const tools = withoutPowerSwaps(draft.tools ?? [])
-  const skill = cleanSkill({ ...draft, tools, title: (plan.title || draft.title).slice(0, 200), level: 'Beginner' })
+  const skill = cleanSkill({ ...draft, tools, title: sentenceCaseTitle(plan.title || draft.title).slice(0, 200), level: 'Beginner' })
   if (skillProblem(skill)) return null
   return saveSkill(skill)
 }

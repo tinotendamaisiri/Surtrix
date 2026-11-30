@@ -1034,3 +1034,19 @@ main.landing {
     overflow-x: auto;
   }
 }
+
+/* A drafted skill's Start pill (Nov 29), like the Skills page's. */
+.landing-card .landing-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #f9d440;
+  color: #0b1e3c;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}

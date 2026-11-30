@@ -1,10 +1,12 @@
 // The skills catalog (#83): every skill card on the Skills page and in the landing
 // carousel, from the approved design's skills.json (Nov 18). Both pages read this one
-// list, so they never drift apart. Only the pinned LED card is a real skill; the 44
-// others are examples, display only, until experts publish real skills (#52). Expert
-// names, step counts and times are placeholders. Photos are in public/landing (Pexels,
-// free license).
+// list, so they never drift apart. The pinned LED card is the verified demo. Since Nov 29,
+// 38 of the 44 other cards are real skills drafted by AI for Tino's expert account
+// (src/draftedSkills.ts): their steps, time and badges are the saved skill's. The other six
+// stay examples, display only, with placeholder expert names, steps and times. Photos are
+// in public/landing (Pexels, free license).
 import { DEMO_SKILL_ID } from './demoSkill.ts'
+import { DRAFTED_BY, draftedSkills } from './draftedSkills.ts'
 import type { BadgeId } from './safety.ts'
 import { coachHash } from './screenAddress.ts'
 
@@ -20,8 +22,12 @@ export type CatalogSkill = {
   time: string
   // Practice only, not for real emergencies (first aid): shown as TRAINING ONLY.
   trainingOnly?: true
-  // What to wear and watch out for (#104), chosen by trade and task on Nov 26.
+  // What to wear and watch out for (#104), chosen by trade and task on Nov 26; on a drafted
+  // skill, the saved skill's own.
   badges: readonly BadgeId[]
+  // A real skill drafted by AI and not yet reviewed (Nov 29): it opens at #coach/{skillId}.
+  skillId?: string
+  aiDrafted?: true
 }
 
 // The one live skill, pinned for judges on the Skills page.
@@ -38,7 +44,7 @@ export const pinnedSkill: CatalogSkill & { href: string } = {
   href: coachHash(DEMO_SKILL_ID),
 }
 
-export const exampleSkills: readonly CatalogSkill[] = [
+const designedSkills: readonly CatalogSkill[] = [
   {
     image: 'skill-brakes.jpg',
     trade: 'Auto mechanics',
@@ -527,3 +533,26 @@ export const exampleSkills: readonly CatalogSkill[] = [
     badges: ['gloves', 'safety-glasses', 'electricity', 'chemical-burns'],
   },
 ]
+
+// The designed cards, with the drafted skills' own id, steps, time and badges, under Tino's name.
+export const exampleSkills: readonly CatalogSkill[] = designedSkills.map((card) => {
+  const drafted = draftedSkills[card.title]
+  if (!drafted) return card
+  return {
+    ...card,
+    skillId: drafted.skillId,
+    aiDrafted: true,
+    expert: DRAFTED_BY,
+    steps: drafted.steps,
+    time: `${drafted.minutes} min`,
+    badges: drafted.badges,
+  }
+})
+
+// The ids of the drafted skills: they show as their catalog card, not again under From experts.
+export const CATALOG_SKILL_IDS: ReadonlySet<string> = new Set(exampleSkills.flatMap((s) => (s.skillId ? [s.skillId] : [])))
+
+// A drafted skill's card photo, for its card on the expert dashboard; null for any other skill.
+export function catalogImage(skillId: string): string | null {
+  return exampleSkills.find((s) => s.skillId === skillId)?.image ?? null
+}

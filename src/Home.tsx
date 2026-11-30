@@ -7,7 +7,7 @@ import LandingFooter from './LandingFooter.tsx'
 import { HERO_IMAGE, HERO_SMALL_IMAGE } from './landingImages.ts'
 import { exampleSkills, type CatalogSkill } from './skillCatalog.ts'
 import { cardTag, exampleLine, landingRows } from './skillsPage.ts'
-import { SKILLS_HASH } from './screenAddress.ts'
+import { coachHash, SKILLS_HASH } from './screenAddress.ts'
 import Wordmark from './Wordmark.tsx'
 
 // Home is the landing page (#51): the approved design rebuilt in the app's own React and
@@ -156,7 +156,8 @@ function Carousel({ skills, reverse = false }: { skills: CatalogSkill[]; reverse
   )
 }
 
-// An example skill: display only, not a link (settled j).
+// A catalog card. A drafted skill (Nov 29) has a Start pill and no verified tick; an example
+// skill is display only, not a link (settled j).
 function SkillCard({ skill, copy = false }: { skill: CatalogSkill; copy?: boolean }) {
   return (
     <li className={copy ? 'landing-card-copy' : undefined} aria-hidden={copy || undefined}>
@@ -175,10 +176,15 @@ function SkillCard({ skill, copy = false }: { skill: CatalogSkill; copy?: boolea
           <p>{skill.description}</p>
           <SafetyBadges badges={skill.badges} max={CARD_BADGES} className="landing-badges" />
           <span className="landing-ticks">
-            <Tick>Verified by {skill.expert}</Tick>
+            <span className="landing-tick-line">{skill.aiDrafted ? 'For' : 'By'} {skill.expert}</span>
             <Tick>{skill.steps} steps</Tick>
           </span>
           <p className="landing-card-example">{exampleLine(skill)}</p>
+          {skill.skillId && (
+            <a className="landing-start" href={coachHash(skill.skillId)} tabIndex={copy ? -1 : undefined}>
+              Start
+            </a>
+          )}
         </div>
       </div>
     </li>

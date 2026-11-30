@@ -66,14 +66,22 @@ export function stepsAndTime(skill: Pick<CatalogSkill, 'steps' | 'time'>): strin
   return `${skill.steps} ${skill.steps === 1 ? 'step' : 'steps'} · ${skill.time}`
 }
 
-// The muted line at the bottom of every example card (settled g, j and k).
-export function exampleLine(skill: Pick<CatalogSkill, 'trainingOnly'>): string {
+// A drafted skill's mark, never verified until Tino has reviewed it (Nov 29).
+export const AI_DRAFTED_LINE = 'AI drafted · Reviewed by Tino soon'
+
+// The muted line at the bottom of every catalog card (settled g, j and k).
+export function exampleLine(skill: Pick<CatalogSkill, 'trainingOnly' | 'aiDrafted'>): string {
+  if (skill.aiDrafted) return AI_DRAFTED_LINE
   return skill.trainingOnly ? 'Example skill · Not for real emergencies' : 'Example skill'
 }
 
-// The tag on the photo: TRAINING ONLY for practice skills, VERIFIED for the rest.
-export function cardTag(skill: Pick<CatalogSkill, 'trainingOnly'>): string {
-  return skill.trainingOnly ? 'TRAINING ONLY' : '✓ VERIFIED'
+// The tag on the photo: TRAINING ONLY for practice skills, AI DRAFTED for drafted skills,
+// EXAMPLE for the display only rest (Nov 29: nothing but the LED demo says verified). The
+// pinned LED card is the verified demo.
+export function cardTag(skill: Pick<CatalogSkill, 'trainingOnly' | 'aiDrafted'> & { href?: string }): string {
+  if (skill.trainingOnly) return 'TRAINING ONLY'
+  if (skill.aiDrafted) return 'AI DRAFTED'
+  return skill.href ? '✓ VERIFIED' : 'EXAMPLE'
 }
 
 // The landing's two rows: the 1st, 3rd, 5th skill and on in the top row, the 2nd, 4th
@@ -83,7 +91,7 @@ export function landingRows<T>(skills: readonly T[]): [T[], T[]] {
 }
 
 export const PLACEHOLDER_NOTE =
-  'Example skills: expert names, steps and times are placeholders until experts publish real skills.'
+  'AI drafted skills are ready to start and wait for Tino to review them. Example skills are display only, with placeholder names, steps and times.'
 
 // The trade chip row's slide (#83, p): pixels a second, about as slow as the landing rows.
 export const CHIP_SLIDE_SPEED = 24

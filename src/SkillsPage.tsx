@@ -8,7 +8,7 @@ import { CARD_BADGES } from './safety.ts'
 import { AccountPill, useAccount } from './Account.tsx'
 import MySkills from './MySkills.tsx'
 import TradeChips from './TradeChips.tsx'
-import { exampleSkills, pinnedSkill, type CatalogSkill } from './skillCatalog.ts'
+import { CATALOG_SKILL_IDS, exampleSkills, pinnedSkill, type CatalogSkill } from './skillCatalog.ts'
 import { listPublishedSkills } from './skills.ts'
 import { coachHash, HOW_IT_WORKS_HASH, MY_SKILLS_HASH, SKILLS_HASH, type SkillsTab } from './screenAddress.ts'
 import {
@@ -37,7 +37,13 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
   const [trade, setTrade] = useState(ALL_TRADES)
   const [published, setPublished] = useState<PublishedSkill[]>([])
   const resultsRef = useRef<HTMLElement>(null)
-  const shown = allSkillsShown(published, exampleSkills, search, trade)
+  // A drafted skill shows as its catalog card, not again under From experts.
+  const shown = allSkillsShown(
+    published.filter((s) => !CATALOG_SKILL_IDS.has(s.id)),
+    exampleSkills,
+    search,
+    trade,
+  )
   // Published skills add their trades to the chips (#106).
   const chips = tradeChips([...exampleSkills, ...published])
   const pinnedShown = skillMatches(pinnedSkill, search, trade)
@@ -90,7 +96,7 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
         <div className="skills-intro">
           <div>
             <h1>What do you want to work on today?</h1>
-            <p>Pick a skill verified by experts. Surtrix watches each step with you.</p>
+            <p>Pick a skill. Surtrix watches each step with you.</p>
           </div>
           <nav className="skills-tabs" aria-label="Skills">
             <a href={SKILLS_HASH} className="skills-tab" aria-current={tab === 'all' ? 'page' : undefined}>
@@ -251,8 +257,35 @@ function PublishedCard({ skill }: { skill: PublishedSkill }) {
   )
 }
 
-// An example skill: display only, no buttons and no link (settled g).
+// A catalog card. A drafted skill (Nov 29) opens its Workspace and has Start, with no verified
+// tick; an example skill is display only, no buttons and no link (settled g).
 function ExampleCard({ skill }: { skill: CatalogSkill }) {
+  if (skill.skillId) {
+    return (
+      <a className="skills-card" href={coachHash(skill.skillId)}>
+        <div className="skills-cover" style={{ backgroundImage: `url(/landing/${skill.image})` }}>
+          <span className="skills-tag">{cardTag(skill)}</span>
+        </div>
+        <div className="skills-cbody">
+          <p className="skills-meta">
+            {skill.trade} · {skill.level}
+          </p>
+          <h3>{skill.title}</h3>
+          <p className="skills-desc">{skill.description}</p>
+          <SafetyBadges badges={skill.badges} max={CARD_BADGES} className="skills-badges" />
+          <p className="skills-by">For {skill.expert}</p>
+          <span className="skills-steps">{stepsAndTime(skill)}</span>
+          <p className="skills-example">{exampleLine(skill)}</p>
+          <span className="skills-start">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M7 4.5v15l13-7.5z" />
+            </svg>
+            Start
+          </span>
+        </div>
+      </a>
+    )
+  }
   return (
     <article className="skills-card">
       <div className="skills-cover" style={{ backgroundImage: `url(/landing/${skill.image})` }}>
@@ -265,9 +298,7 @@ function ExampleCard({ skill }: { skill: CatalogSkill }) {
         <h3>{skill.title}</h3>
         <p className="skills-desc">{skill.description}</p>
         <SafetyBadges badges={skill.badges} max={CARD_BADGES} className="skills-badges" />
-        <p className="skills-by">
-          By {skill.expert} <Verified />
-        </p>
+        <p className="skills-by">By {skill.expert}</p>
         <span className="skills-steps">{stepsAndTime(skill)}</span>
         <p className="skills-example">{exampleLine(skill)}</p>
       </div>

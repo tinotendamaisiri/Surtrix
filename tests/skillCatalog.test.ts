@@ -3,8 +3,10 @@ import { readdirSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { demoSkill } from '../src/demoSkill.ts'
 import { HERO_IMAGE, HERO_SMALL_IMAGE } from '../src/landingImages.ts'
-import { exampleSkills, pinnedSkill } from '../src/skillCatalog.ts'
+import { CATALOG_SKILL_IDS, catalogImage, exampleSkills, pinnedSkill } from '../src/skillCatalog.ts'
+import { DRAFTED_BY, draftedSkills } from '../src/draftedSkills.ts'
 import {
+  AI_DRAFTED_LINE,
   ALL_TRADES,
   allSkillsShown,
   CHIP_SLIDE_SPEED,
@@ -52,9 +54,39 @@ test('the three first aid cards, and only they, are training only, from a field 
     expect(cardTag(s)).toBe('TRAINING ONLY')
     expect(exampleLine(s)).toBe('Example skill · Not for real emergencies')
   }
-  const other = exampleSkills.find((s) => !s.trainingOnly)!
-  expect(cardTag(other)).toBe('✓ VERIFIED')
+  const other = exampleSkills.find((s) => !s.trainingOnly && !s.aiDrafted)!
+  expect(cardTag(other)).toBe('EXAMPLE')
   expect(exampleLine(other)).toBe('Example skill')
+})
+
+// Tino, Nov 29: every card but six became a real skill drafted by AI for his account.
+const DISPLAY_ONLY = ['Run a MIG tack weld', 'Wire a control panel relay', 'Service a chainsaw', 'Practice CPR on a manikin', 'Wrap a sprained ankle', 'Apply a tourniquet']
+
+test('38 cards are drafted skills; the first aid, relay, chainsaw and welding cards stay display only', () => {
+  const drafted = exampleSkills.filter((s) => s.skillId)
+  expect(drafted).toHaveLength(38)
+  expect(exampleSkills.filter((s) => !s.skillId).map((s) => s.title)).toEqual(DISPLAY_ONLY)
+  expect(Object.keys(draftedSkills).sort()).toEqual(drafted.map((s) => s.title).sort())
+  expect(CATALOG_SKILL_IDS.size).toBe(38)
+  expect(CATALOG_SKILL_IDS.has(pinnedSkill.href.split('/')[1]!)).toBe(false)
+})
+
+test('a drafted card is marked AI drafted, never verified, under Tino, with its skill\'s own steps and time', () => {
+  for (const s of exampleSkills.filter((c) => c.skillId)) {
+    expect(s.aiDrafted).toBe(true)
+    expect(cardTag(s)).toBe('AI DRAFTED')
+    expect(exampleLine(s)).toBe(AI_DRAFTED_LINE)
+    expect(s.expert).toBe(DRAFTED_BY)
+    expect(s.skillId).toMatch(/^example-[a-z0-9-]+$/)
+    expect(s.steps).toBeGreaterThanOrEqual(1)
+    expect(s.steps).toBeLessThanOrEqual(40)
+    expect(s.time).toMatch(/^\d+ min$/)
+    expect(catalogImage(s.skillId!)).toBe(s.image)
+  }
+  expect(AI_DRAFTED_LINE).toBe('AI drafted · Reviewed by Tino soon')
+  expect(catalogImage('sample-led')).toBeNull()
+  // The LED demo keeps its verified tag.
+  expect(cardTag(pinnedSkill)).toBe('✓ VERIFIED')
 })
 
 test('public/landing holds exactly the photos the pages use, each card its own', () => {
@@ -82,7 +114,7 @@ test('the chips are All, Electronics, then every trade once, in the order the ca
 
 test('search matches the title, trade, description and expert, in any case; a chip keeps its trade only', () => {
   const brakes = exampleSkills[0]
-  for (const words of ['brake', 'AUTO mechanics', 'caliper', 'okafor', '  pads ']) expect(skillMatches(brakes, words, ALL_TRADES)).toBe(true)
+  for (const words of ['brake', 'AUTO mechanics', 'caliper', 'tino', '  pads ']) expect(skillMatches(brakes, words, ALL_TRADES)).toBe(true)
   expect(skillMatches(brakes, 'pottery', ALL_TRADES)).toBe(false)
   expect(skillMatches(brakes, '', 'Auto mechanics')).toBe(true)
   expect(skillMatches(brakes, '', 'Welding')).toBe(false)
@@ -100,8 +132,11 @@ test('the pinned LED card shows for All and Electronics and its own words, and h
 test('the count, the step text and the placeholder note read as designed, with no dashes', () => {
   expect(countText(44)).toBe('44 skills')
   expect(countText(1)).toBe('1 skill')
-  expect(stepsAndTime(exampleSkills[0])).toBe('9 steps · 60 min')
-  expect(PLACEHOLDER_NOTE).toBe('Example skills: expert names, steps and times are placeholders until experts publish real skills.')
+  expect(stepsAndTime({ steps: 9, time: '60 min' })).toBe('9 steps · 60 min')
+  expect(stepsAndTime(exampleSkills[0])).toBe(`${draftedSkills['Replace front brake pads']!.steps} steps · ${draftedSkills['Replace front brake pads']!.minutes} min`)
+  expect(PLACEHOLDER_NOTE).toBe(
+    'AI drafted skills are ready to start and wait for Tino to review them. Example skills are display only, with placeholder names, steps and times.',
+  )
   for (const s of [pinnedSkill, ...exampleSkills]) {
     for (const text of [s.trade, s.title, s.description, s.expert, s.time]) expect(text).not.toMatch(/[\u2013\u2014]| - /)
   }

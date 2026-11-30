@@ -52,7 +52,7 @@ export function spokenMessageDueIn(
 
 // Hands free step commands (Tino, Nov 30), said on their own like "done".
 const NEXT_PHRASES = new Set(['next', 'next step', 'go next', 'go to the next step'])
-const BACK_PHRASES = new Set(['back', 'go back', 'previous', 'previous step', 'last step'])
+const BACK_PHRASES = new Set(['back', 'go back', 'previous', 'previous step'])
 const REPEAT_PHRASES = new Set(['repeat', 'repeat that', 'say again', 'say that again', 'again', 'repeat the step'])
 
 // What a spoken message does: "done" finishes the step, "next" and "back" move a step,
@@ -61,7 +61,10 @@ export type SpokenAction = 'done' | 'next' | 'back' | 'repeat' | 'check'
 
 export function spokenAction(text: string): SpokenAction {
   if (isDoneCommand(text)) return 'done'
-  const said = words(text).join(' ')
+  // "Okay next" and "next please" are the same command.
+  const said = words(text)
+    .filter((w, i, all) => !((i === 0 && (w === 'okay' || w === 'ok')) || (i === all.length - 1 && w === 'please')))
+    .join(' ')
   if (NEXT_PHRASES.has(said)) return 'next'
   if (BACK_PHRASES.has(said)) return 'back'
   if (REPEAT_PHRASES.has(said)) return 'repeat'

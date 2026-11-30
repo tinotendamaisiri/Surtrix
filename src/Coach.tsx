@@ -636,7 +636,21 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
       onReadyCommand(command)
       return
     }
-    if (spokenAction(text) === 'done') {
+    const action = spokenAction(text)
+    // "Next", "back" and "repeat" (Nov 30): the same as Next, Back, and hearing the step again.
+    if (action === 'next' || action === 'back' || action === 'repeat') {
+      setChatItems((items) =>
+        appendItem(items, { id: newChatId(), at: Date.now(), kind: 'typed', stepId: step.id, text, spoken: true, command: true }),
+      )
+      const last = progress.stepIndex === skill.steps.length - 1
+      const first = progress.stepIndex === 0
+      if (action === 'repeat') voice.say({ id: `repeat-${Date.now()}`, stepId: step.id, text: currentStepSpeech(), fixed: true })
+      else if (holding) return
+      else if (action === 'next' && !last) move(goNext)
+      else if (action === 'back' && !first) move(goBack)
+      return
+    }
+    if (action === 'done') {
       setChatItems((items) =>
         appendItem(items, { id: newChatId(), at: Date.now(), kind: 'typed', stepId: step.id, text, spoken: true, command: true }),
       )

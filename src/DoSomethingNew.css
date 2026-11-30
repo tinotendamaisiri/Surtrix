@@ -1,0 +1,85 @@
+/* Do something new (Nov 29), in the Skills page's look: every button a pill, 44 px targets. */
+.dsn-wrap {
+  max-width: 760px;
+  padding-top: 56px;
+  padding-bottom: 80px;
+}
+.dsn-label {
+  margin: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #f9d440;
+}
+.dsn-wrap h1 {
+  margin: 10px 0 8px;
+  font-family: Montserrat, Inter, sans-serif;
+  font-size: 40px;
+}
+.dsn-sub {
+  margin: 0 0 24px;
+  color: #cfc6b8;
+  line-height: 1.5;
+}
+.dsn-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dsn-form input {
+  flex: 1 1 280px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 236, 205, 0.16);
+  background: rgba(255, 244, 225, 0.04);
+  color: #f4efe6;
+  font: 16px Inter, sans-serif;
+}
+.dsn-status {
+  min-height: 24px;
+  margin-top: 18px;
+}
+.dsn-working {
+  margin: 0;
+  color: #f9d440;
+  font-weight: 600;
+}
+.dsn-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 236, 205, 0.16);
+  color: #f4efe6;
+  line-height: 1.5;
+}
+.dsn-note p {
+  margin: 0;
+}
+.dsn-danger {
+  border-color: rgba(255, 138, 128, 0.6);
+  background: rgba(255, 138, 128, 0.08);
+}
+.dsn-note-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: #ff8a80;
+}
+.dsn-small {
+  margin-top: 28px;
+  font-size: 13px;
+  color: #a89e8f;
+}
+@media (max-width: 720px) {
+  .dsn-wrap {
+    padding-top: 32px;
+  }
+  .dsn-wrap h1 {
+    font-size: 30px;
+  }
+}

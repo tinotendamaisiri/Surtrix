@@ -43,10 +43,10 @@ type RecognitionClass = {
   install(options: PackOptions): Promise<boolean>
 }
 
-const PACK: PackOptions = { langs: [VOICE_LANG], processLocally: true }
+export const PACK: PackOptions = { langs: [VOICE_LANG], processLocally: true }
 
 // Chrome's speech recognition, only where it can run on the device.
-function onDeviceRecognition(): RecognitionClass | null {
+export function onDeviceRecognition(): RecognitionClass | null {
   const g = globalThis as { SpeechRecognition?: RecognitionClass; webkitSpeechRecognition?: RecognitionClass }
   const C = g.SpeechRecognition ?? g.webkitSpeechRecognition
   if (!C || typeof C.available !== 'function' || typeof C.install !== 'function') return null

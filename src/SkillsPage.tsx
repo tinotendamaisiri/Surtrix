@@ -8,9 +8,9 @@ import { CARD_BADGES } from './safety.ts'
 import { AccountPill, useAccount } from './Account.tsx'
 import MySkills from './MySkills.tsx'
 import TradeChips from './TradeChips.tsx'
-import { CATALOG_SKILL_IDS, exampleSkills, pinnedSkill, type CatalogSkill } from './skillCatalog.ts'
+import { CATALOG_SKILL_IDS, exampleSkills, pinnedSkill, quickSkills, type CatalogSkill } from './skillCatalog.ts'
 import { listPublishedSkills } from './skills.ts'
-import { coachHash, HOW_IT_WORKS_HASH, MY_SKILLS_HASH, SKILLS_HASH, type SkillsTab } from './screenAddress.ts'
+import { coachHash, DO_SOMETHING_NEW_HASH, HOW_IT_WORKS_HASH, MY_SKILLS_HASH, SKILLS_HASH, type SkillsTab } from './screenAddress.ts'
 import {
   ALL_TRADES,
   allSkillsShown,
@@ -45,8 +45,13 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
     trade,
   )
   // Published skills add their trades to the chips (#106).
-  const chips = tradeChips([...exampleSkills, ...published])
+  const chips = tradeChips([...exampleSkills, ...quickSkills, ...published])
   const pinnedShown = skillMatches(pinnedSkill, search, trade)
+  // The four home skills (Nov 29) sit next to the LED demo; Do something new leads the row
+  // while nothing is searched or picked.
+  const quickShown = quickSkills.filter((s) => skillMatches(s, search, trade))
+  const doNewShown = search.trim() === '' && trade === ALL_TRADES
+  const pinnedRow = pinnedShown || quickShown.length > 0 || doNewShown
   const account = useAccount()
 
   // A failed read leaves From experts empty; the rest of the page still shows.
@@ -82,6 +87,9 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
           </a>
         </nav>
         <div className="skills-header-actions">
+          <a href={DO_SOMETHING_NEW_HASH} className="skills-btn">
+            Do something new
+          </a>
           <a href="#new-skill" className="skills-btn skills-btn-gold">
             Create a skill
           </a>
@@ -137,7 +145,7 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
 
             <TradeChips trades={chips.filter((c) => c !== ALL_TRADES)} picked={trade} onPick={setTrade} />
 
-            {pinnedShown && (
+            {pinnedRow && (
               <section className="skills-pinned" aria-label="Quick to test">
                 <p className="skills-pinlabel">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -147,7 +155,11 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
                   QUICK TO TEST · PICKED FOR HACKATHON JUDGES
                 </p>
                 <div className="skills-grid">
-                  <LiveCard />
+                  {doNewShown && <DoSomethingNewCard />}
+                  {pinnedShown && <LiveCard />}
+                  {quickShown.map((s) => (
+                    <QuickCard key={s.skillId} skill={s} />
+                  ))}
                 </div>
               </section>
             )}
@@ -176,7 +188,7 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
                   <ExampleCard key={skill.image} skill={skill} />
                 ))}
                 {/* Only when nothing matches at all: a shown pinned card is a match. */}
-                {shown.examples.length === 0 && shown.published.length === 0 && !pinnedShown && (
+                {shown.examples.length === 0 && shown.published.length === 0 && !pinnedShown && quickShown.length === 0 && (
                   <p className="skills-empty">
                     No skills match. Try another word or trade, or <a href="#new-skill">create a skill</a>.
                   </p>
@@ -217,6 +229,59 @@ function LiveCard() {
           By {s.expert} <Verified />
         </p>
         <span className="skills-steps">{stepsAndTime(s)}</span>
+        <span className="skills-start">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M7 4.5v15l13-7.5z" />
+          </svg>
+          Start
+        </span>
+      </div>
+    </a>
+  )
+}
+
+// Do something new (Nov 29): the first card of the pinned row.
+function DoSomethingNewCard() {
+  return (
+    <a className="skills-card skills-card-live" href={DO_SOMETHING_NEW_HASH}>
+      <div className="skills-cover skills-cover-expert">
+        <img src="/brand/surtrix-mark-white-512.webp" alt="" width={64} height={64} />
+        <span className="skills-live">NEW</span>
+      </div>
+      <div className="skills-cbody">
+        <p className="skills-meta">Anything hands on</p>
+        <h3>Do something new</h3>
+        <p className="skills-desc">Type or say what you want to do. Gemini drafts the steps and the coach guides you.</p>
+        <p className="skills-by">Drafted by AI for you</p>
+        <span className="skills-start">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M7 4.5v15l13-7.5z" />
+          </svg>
+          Start
+        </span>
+      </div>
+    </a>
+  )
+}
+
+// A home skill pinned for judges (Nov 29), verified by Tino: the whole card opens it.
+function QuickCard({ skill }: { skill: CatalogSkill & { href: string } }) {
+  return (
+    <a className="skills-card skills-card-live" href={skill.href}>
+      <div className="skills-cover" style={{ backgroundImage: `url(/landing/${skill.image})` }}>
+        <span className="skills-tag">{cardTag(skill)}</span>
+      </div>
+      <div className="skills-cbody">
+        <p className="skills-meta">
+          {skill.trade} · {skill.level}
+        </p>
+        <h3>{skill.title}</h3>
+        <p className="skills-desc">{skill.description}</p>
+        <SafetyBadges badges={skill.badges} max={CARD_BADGES} className="skills-badges" />
+        <p className="skills-by">
+          By {skill.expert} <Verified />
+        </p>
+        <span className="skills-steps">{stepsAndTime(skill)}</span>
         <span className="skills-start">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M7 4.5v15l13-7.5z" />

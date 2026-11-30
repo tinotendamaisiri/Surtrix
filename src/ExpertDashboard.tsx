@@ -446,8 +446,11 @@ function OpenQuestions({
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   // Questions answered since this page saw them, with who answered.
   const [answered, setAnswered] = useState<Record<string, Answered>>({})
-  // A question a link named that is not open: being read, or not found.
-  const [looking, setLooking] = useState<Record<string, 'reading' | 'missing'>>({})
+  // A question a link named that is not open: being read, not found, or the read failed.
+  const [looking, setLooking] = useState<Record<string, 'reading' | 'missing' | 'failed'>>({})
+  // Every open question this page listed, so the panel keeps its question while a reply is
+  // sending (the question leaves the open list at once) until the server says who answered.
+  const seen = useRef<Map<string, OpenQuestion>>(new Map())
   const onScreen = useRef(true)
   useEffect(() => {
     onScreen.current = true
@@ -472,7 +475,7 @@ function OpenQuestions({
       },
       (e) => {
         console.error('Could not read the question', e)
-        if (onScreen.current) setLooking((current) => withoutKey(current, id))
+        if (onScreen.current) setLooking((current) => ({ ...current, [id]: 'failed' }))
       },
     )
   }
@@ -482,6 +485,7 @@ function OpenQuestions({
   useEffect(() => {
     if (!questions) return
     const open = new Set(questions.map((q) => q.id))
+    for (const q of questions) seen.current.set(q.id, q)
     for (const id of lastOpen.current) if (!open.has(id)) lookUp(id)
     lastOpen.current = open
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -504,7 +508,8 @@ function OpenQuestions({
       .map((a) => ({ question: a.question, answer: a })),
   ].sort((a, b) => (a.question.createdAt?.getTime() ?? 0) - (b.question.createdAt?.getTime() ?? 0))
 
-  const inPanel = panelId ? (cards.find((c) => c.question.id === panelId) ?? null) : null
+  const lastSeen = panelId ? seen.current.get(panelId) : undefined
+  const inPanel = panelId ? (cards.find((c) => c.question.id === panelId) ?? (lastSeen ? { question: lastSeen, answer: null } : null)) : null
   const closePanel = useCallback(() => setPanelId(null), [])
 
   return (
@@ -556,6 +561,7 @@ function OpenQuestions({
             setDrafts((current) => withoutKey(current, question.id))
             onAnswered()
           }}
+          onRefused={(question) => lookUp(question.id)}
         />
       )}
       {popup && <PhotoPopup src={popup.src} alt={popup.alt} onClose={() => setPopup(null)} />}
@@ -640,10 +646,11 @@ function AnswerPanel({
   onPhoto,
   onClose,
   onSent,
+  onRefused,
 }: {
   card: { question: OpenQuestion; answer: Answered | null } | null
-  // A linked question that is not open: still being read, or not found.
-  lookup: 'reading' | 'missing' | null
+  // A linked question that is not open: still being read, not found, or the read failed.
+  lookup: 'reading' | 'missing' | 'failed' | null
   expert: Expert
   now: Date
   draft: string
@@ -653,6 +660,8 @@ function AnswerPanel({
   onPhoto: (src: string, alt: string) => void
   onClose: () => void
   onSent: (question: OpenQuestion, reply: AnsweredReply) => void
+  // The server refused the reply: someone answered first, so read who.
+  onRefused: (question: OpenQuestion) => void
 }) {
   const [photo, setPhoto] = useState<{ bytes: Uint8Array; url: string } | null>(null)
   const [preparing, setPreparing] = useState(false)
@@ -670,13 +679,25 @@ function AnswerPanel({
     },
     [photo],
   )
+  // The page behind stays still while the panel is open.
+  useEffect(() => {
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = before
+    }
+  }, [])
+  // While a reply is sending the panel stays, so its result is never missed.
+  const close = useCallback(() => {
+    if (!sending) onClose()
+  }, [sending, onClose])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !popupOpen) onClose()
+      if (e.key === 'Escape' && !popupOpen) close()
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [popupOpen, onClose])
+  }, [popupOpen, close])
 
   async function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -707,6 +728,7 @@ function AnswerPanel({
       onSent(question, { text: draft.trim(), expertName: expert.name, answeredAt: new Date(), ...(photo ? { photoUrl: jpegDataUrl(photo.bytes) } : {}) })
     } catch (e) {
       console.error('Could not send the reply', e)
+      if (e instanceof AlreadyAnsweredError) onRefused(question)
       setError(
         e instanceof AlreadyAnsweredError
           ? 'This question was already answered. Your reply was not sent.'
@@ -719,19 +741,20 @@ function AnswerPanel({
 
   return (
     <>
-      <div className="xd-sheet-back" onClick={onClose} aria-hidden="true" />
+      <div className="xd-sheet-back" onClick={close} aria-hidden="true" />
       <aside className="xd-sheet" role="dialog" aria-modal="true" aria-labelledby="xd-sheet-heading">
         <div className="xd-sheet-head">
           <p className="xd-lbl" id="xd-sheet-heading">
             {question ? (question.origin === 'judge' ? 'AUTO ASKED BY AI' : 'ASKED BY LEARNER') : 'QUESTION'}
             {question?.createdAt && ` · ${timeAgo(question.createdAt, now)}`}
           </p>
-          <button type="button" className="xd-btn xd-small xd-sheet-x" onClick={onClose} ref={closeRef} aria-label="Close the answer panel">
+          <button type="button" className="xd-btn xd-small xd-sheet-x" onClick={close} ref={closeRef} aria-label="Close the answer panel" disabled={sending}>
             ✕
           </button>
         </div>
-        {!question && lookup !== 'missing' && <p className="xd-muted">Loading the question</p>}
+        {!question && (lookup === 'reading' || lookup === null) && <p className="xd-muted">Loading the question</p>}
         {!question && lookup === 'missing' && <p className="xd-muted">That question could not be found.</p>}
+        {!question && lookup === 'failed' && <p className="xd-error">Could not load this question. Check your connection, then open it again.</p>}
         {question && (
           <div className="xd-sheet-body">
             {question.frameUrl && (

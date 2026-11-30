@@ -7,6 +7,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   onSnapshot,
   query,
@@ -134,11 +135,12 @@ function toAnsweredReply(value: unknown): AnsweredReply | null {
   }
 }
 
-// One question as it is now, with its reply once answered, or null when there is none. The
-// dashboard reads it when a question leaves the open list or a link names one that is not open,
-// so it shows who answered and is never answered twice.
+// One question as the server has it, with its reply once answered, or null when there is none.
+// The dashboard reads it when a question leaves the open list or a link names one that is not
+// open, so it shows who answered and is never answered twice. From the server only: a reply
+// this page is still sending, which the server may refuse, never counts as the answer.
 export async function readQuestion(questionId: string): Promise<{ question: OpenQuestion; reply: AnsweredReply | null } | null> {
-  const snapshot = await getDoc(doc(db, 'questions', questionId))
+  const snapshot = await getDocFromServer(doc(db, 'questions', questionId))
   if (!snapshot.exists()) return null
   return { question: toOpenQuestion(snapshot), reply: toAnsweredReply(snapshot.data().reply) }
 }

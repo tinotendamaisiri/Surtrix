@@ -34,7 +34,7 @@ export const pinnedSkill: CatalogSkill & { href: string } = {
   expert: 'Surtrix team',
   steps: 4,
   time: '10 min',
-  badges: ['electricity'],
+  badges: ['safety-glasses', 'electricity'],
   href: coachHash(DEMO_SKILL_ID),
 }
 

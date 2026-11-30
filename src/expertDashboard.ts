@@ -36,6 +36,13 @@ export function timeAgo(date: Date | null, now: Date): string {
   return days === 1 ? '1 day ago' : `${days} days ago`
 }
 
+// Who answered a question and when, on its card and in its panel: "Answered by Tino · 2 min ago".
+export function answeredLine(expertName: string, answeredAt: Date | null, now: Date): string {
+  const who = expertName.trim() || 'an expert'
+  const when = timeAgo(answeredAt, now)
+  return when ? `Answered by ${who} · ${when}` : `Answered by ${who}`
+}
+
 // Learners helped: the different learners whose questions this expert answered.
 export function learnersHelped(answered: readonly { learnerId: string }[]): number {
   return new Set(answered.map((q) => q.learnerId).filter(Boolean)).size

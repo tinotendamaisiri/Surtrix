@@ -2,11 +2,12 @@
 // expert signs in with Google, sees their skills (published and drafts) with stats, and
 // answers the open questions, with an optional photo. Since #52 the expert also makes
 // skills (on the Create a skill screen) and publishes or unpublishes their own.
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { listSkillsBy, setSkillPublished, type SkillSummary } from './skills'
 import {
   AlreadyAnsweredError,
   answeredBy,
+  readQuestion,
   REPLY_MAX_LENGTH,
   REPLY_PHOTO_MAX_BYTES,
   replyProblem,
@@ -14,11 +15,12 @@ import {
   signOutExpert,
   watchExpertStatus,
   watchOpenQuestions,
+  type AnsweredReply,
   type Expert,
   type ExpertStatus,
   type OpenQuestion,
 } from './experts'
-import { dashboardTitle, learnersHelped, newQuestions, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine, type SkillsTab } from './expertDashboard.ts'
+import { answeredLine, dashboardTitle, learnersHelped, newQuestions, skillsInTab, stepsLine, tabCounts, timeAgo, tradeLine, type SkillsTab } from './expertDashboard.ts'
 import { askForNotifications, notificationsState, notifyNewQuestion, playChime, unlockChime, watchNotificationsState, type NotificationsState } from './newQuestionAlert.ts'
 import { shrinkPhoto } from './photo.ts'
 import { shownQuestion } from './questionWording.ts'
@@ -278,7 +280,6 @@ function ExpertHome({ expert, onSignOut, error, questionId }: { expert: Expert; 
               failed={questionsFailed}
               expert={expert}
               focusId={questionId}
-              focusSeen={questionId !== undefined && (known.current?.has(questionId) ?? false)}
               notifications={notifications}
               onNotifications={() => askForNotifications().then(setNotifications, (e) => console.warn('Could not ask for notifications', e))}
               onAnswered={() => setAnsweredCount((n) => n + 1)}
@@ -405,14 +406,17 @@ function YourSkills({
   )
 }
 
-// Open questions: every open question, oldest first, each answered with text and an
-// optional photo.
+// Open questions: every open question, oldest first, as compact cards; Answer opens the answer
+// panel. A question this page saw that is answered (here, from an email link or by another
+// expert) stays as a card saying who answered it, and a link to an answered question shows
+// that answer instead of an answer box, so a question is never answered twice.
+type Answered = { question: OpenQuestion; reply: AnsweredReply }
+
 function OpenQuestions({
   questions,
   failed,
   expert,
   focusId,
-  focusSeen,
   notifications,
   onNotifications,
   onAnswered,
@@ -422,36 +426,91 @@ function OpenQuestions({
   expert: Expert
   // The question a link or notification opened (#129, #134).
   focusId?: string
-  // Whether this page has listed that question at any time (then it was answered here, or is shown).
-  focusSeen: boolean
   notifications: NotificationsState
   onNotifications: () => void
   onAnswered: () => void
 }) {
-  // Cards with a reply typed or sending stay on screen when their question stops being
-  // open: Firestore drops it from the list as soon as Send is pressed, and another
-  // expert may answer first. The card then shows what happened.
-  const [held, setHeld] = useState<Record<string, OpenQuestion>>({})
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000)
     return () => clearInterval(timer)
   }, [])
 
-  function hold(question: OpenQuestion, keep: boolean) {
-    setHeld((current) => {
-      if (keep === question.id in current) return current
-      const next = { ...current }
-      if (keep) next[question.id] = question
-      else delete next[question.id]
-      return next
-    })
+  // The question in the answer panel, and a photo shown full size.
+  const [panelId, setPanelId] = useState<string | null>(focusId ?? null)
+  useEffect(() => {
+    if (focusId) setPanelId(focusId)
+  }, [focusId])
+  const [popup, setPopup] = useState<{ src: string; alt: string } | null>(null)
+  // What the expert typed, per question, so closing the panel keeps it.
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  // Questions answered since this page saw them, with who answered.
+  const [answered, setAnswered] = useState<Record<string, Answered>>({})
+  // A question a link named that is not open: being read, not found, or the read failed.
+  const [looking, setLooking] = useState<Record<string, 'reading' | 'missing' | 'failed'>>({})
+  // Every open question this page listed, so the panel keeps its question while a reply is
+  // sending (the question leaves the open list at once) until the server says who answered.
+  const seen = useRef<Map<string, OpenQuestion>>(new Map())
+  const onScreen = useRef(true)
+  useEffect(() => {
+    onScreen.current = true
+    return () => {
+      onScreen.current = false
+    }
+  }, [])
+
+  // Reads a question that is not open (any more). Its reply can lag a moment behind its leaving
+  // the list, so a question still open is read again a few times.
+  function lookUp(id: string, tries = 4) {
+    readQuestion(id).then(
+      (found) => {
+        if (!onScreen.current) return
+        if (found?.reply) {
+          const { question, reply } = found
+          setAnswered((current) => ({ ...current, [id]: { question, reply } }))
+          setLooking((current) => withoutKey(current, id))
+        } else if (found && tries > 1) setTimeout(() => lookUp(id, tries - 1), 1500)
+        else if (!found) setLooking((current) => ({ ...current, [id]: 'missing' }))
+        else setLooking((current) => withoutKey(current, id))
+      },
+      (e) => {
+        console.error('Could not read the question', e)
+        if (onScreen.current) setLooking((current) => ({ ...current, [id]: 'failed' }))
+      },
+    )
   }
 
-  const openIds = new Set((questions ?? []).map((question) => question.id))
-  const shown = [...(questions ?? []), ...Object.values(held).filter((question) => !openIds.has(question.id))].sort(
-    (a, b) => (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0),
-  )
+  // A question that leaves the open list was answered: show by whom.
+  const lastOpen = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    if (!questions) return
+    const open = new Set(questions.map((q) => q.id))
+    for (const q of questions) seen.current.set(q.id, q)
+    for (const id of lastOpen.current) if (!open.has(id)) lookUp(id)
+    lastOpen.current = open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questions])
+
+  // A link to a question that is not open: read it, to show who answered it.
+  useEffect(() => {
+    if (!focusId || questions === null || questions.some((q) => q.id === focusId) || answered[focusId] || looking[focusId]) return
+    setLooking((current) => ({ ...current, [focusId]: 'reading' }))
+    lookUp(focusId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId, questions])
+
+  const open = questions ?? []
+  const openIds = new Set(open.map((q) => q.id))
+  const cards = [
+    ...open.map((question) => ({ question, answer: null as Answered | null })),
+    ...Object.values(answered)
+      .filter((a) => !openIds.has(a.question.id))
+      .map((a) => ({ question: a.question, answer: a })),
+  ].sort((a, b) => (a.question.createdAt?.getTime() ?? 0) - (b.question.createdAt?.getTime() ?? 0))
+
+  const lastSeen = panelId ? seen.current.get(panelId) : undefined
+  const inPanel = panelId ? (cards.find((c) => c.question.id === panelId) ?? (lastSeen ? { question: lastSeen, answer: null } : null)) : null
+  const closePanel = useCallback(() => setPanelId(null), [])
 
   return (
     <section id={QUESTIONS_ID} className="xd-panel xd-questions" aria-labelledby="xd-questions-heading">
@@ -471,114 +530,87 @@ function OpenQuestions({
       <p className="xd-muted xd-small-text">Learners see your answer straight away. It is saved to the skill, so the next learner gets it even offline.</p>
       {failed && <p className="xd-error">Could not load the questions. Reload the page to try again.</p>}
       {!failed && questions === null && <p className="xd-muted">Loading questions</p>}
-      {!failed && questions !== null && shown.length === 0 && <p className="xd-muted">No open questions.</p>}
-      {focusId && questions !== null && !focusSeen && !shown.some((question) => question.id === focusId) && (
-        <p className="xd-muted">That question was already answered.</p>
-      )}
+      {!failed && questions !== null && open.length === 0 && <p className="xd-muted">No open questions.</p>}
       <ul className="xd-qlist">
-        {shown.map((question) => (
+        {cards.map(({ question, answer }) => (
           <QuestionCard
             key={question.id}
             question={question}
-            expert={expert}
+            answer={answer}
             now={now}
-            stillOpen={openIds.has(question.id)}
-            focused={question.id === focusId}
-            hold={(keep) => hold(question, keep)}
-            onAnswered={onAnswered}
+            focused={question.id === panelId}
+            onOpen={() => setPanelId(question.id)}
+            onPhoto={() => setPopup({ src: question.frameUrl, alt: "The learner's bench photo" })}
           />
         ))}
       </ul>
+      {panelId && (
+        <AnswerPanel
+          key={panelId}
+          card={inPanel}
+          lookup={looking[panelId] ?? null}
+          expert={expert}
+          now={now}
+          draft={drafts[panelId] ?? ''}
+          onDraft={(text) => setDrafts((current) => ({ ...current, [panelId]: text }))}
+          popupOpen={popup !== null}
+          onPhoto={(src, alt) => setPopup({ src, alt })}
+          onClose={closePanel}
+          onSent={(question, reply) => {
+            setAnswered((current) => ({ ...current, [question.id]: { question, reply } }))
+            setDrafts((current) => withoutKey(current, question.id))
+            onAnswered()
+          }}
+          onRefused={(question) => lookUp(question.id)}
+        />
+      )}
+      {popup && <PhotoPopup src={popup.src} alt={popup.alt} onClose={() => setPopup(null)} />}
     </section>
   )
 }
 
-type CardProps = {
-  question: OpenQuestion
-  expert: Expert
-  now: Date
-  // False once the question is no longer in the open list.
-  stillOpen: boolean
-  // Opened from a phone alert's link (#129): shown with its answer box open.
-  focused: boolean
-  // Keeps the card on screen (true) or lets it go (false).
-  hold: (keep: boolean) => void
-  onAnswered: () => void
+// A JPEG's bytes as a data URL, which stays valid after the panel closes.
+function jpegDataUrl(bytes: Uint8Array): string {
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return `data:image/jpeg;base64,${btoa(binary)}`
 }
 
-function QuestionCard({ question, expert, now, stillOpen, focused, hold, onAnswered }: CardProps) {
-  const [open, setOpen] = useState(focused)
+function withoutKey<T>(record: Record<string, T>, key: string): Record<string, T> {
+  if (!(key in record)) return record
+  const next = { ...record }
+  delete next[key]
+  return next
+}
+
+// One compact card: the photo (click for full size), skill and step, the question in at most two
+// lines, who asked and when, and Answer; or, once answered, who answered it and View.
+function QuestionCard({
+  question,
+  answer,
+  now,
+  focused,
+  onOpen,
+  onPhoto,
+}: {
+  question: OpenQuestion
+  answer: Answered | null
+  now: Date
+  focused: boolean
+  onOpen: () => void
+  onPhoto: () => void
+}) {
   const card = useRef<HTMLLIElement>(null)
   // Opened from a link or a notification, also once the page is already open.
   useEffect(() => {
-    if (!focused) return
-    setOpen(true)
-    card.current?.scrollIntoView({ block: 'start' })
+    if (focused) card.current?.scrollIntoView({ block: 'nearest' })
   }, [focused])
-  const [reply, setReply] = useState('')
-  const [photo, setPhoto] = useState<{ bytes: Uint8Array; url: string } | null>(null)
-  const [preparing, setPreparing] = useState(false)
-  const [sending, setSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
-  // Answered by someone else while this card was held (not by this card's own send).
-  const answeredElsewhere = !stillOpen && !sending && error === null
-
-  useEffect(
-    () => () => {
-      if (photo) URL.revokeObjectURL(photo.url)
-    },
-    [photo],
-  )
-
-  function changeReply(value: string) {
-    setReply(value)
-    hold(value.trim() !== '' || photo !== null)
-  }
-
-  async function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    setPreparing(true)
-    setError(null)
-    try {
-      const bytes = await shrinkPhoto(file, REPLY_PHOTO_MAX_BYTES)
-      setPhoto({ bytes, url: URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' })) })
-      hold(true)
-    } catch (e) {
-      console.error('Could not use the photo', e)
-      setError('Could not use this photo. Try another one.')
-    } finally {
-      setPreparing(false)
-    }
-  }
-
-  async function send() {
-    if (replyProblem(reply)) return
-    hold(true)
-    setSending(true)
-    setError(null)
-    try {
-      await replyToQuestion(question, reply, expert, photo?.bytes)
-      onAnswered()
-      // Answered: the question has left the open list, so the card goes too.
-      hold(false)
-    } catch (e) {
-      console.error('Could not send the reply', e)
-      setError(
-        e instanceof AlreadyAnsweredError
-          ? 'This question was already answered. Your reply was not sent.'
-          : 'Could not send your reply. Please try again.',
-      )
-      setSending(false)
-    }
-  }
-
   return (
-    <li className={focused ? 'xd-q xd-q-focused' : 'xd-q'} ref={card}>
+    <li className={`xd-q${focused ? ' xd-q-focused' : ''}${answer ? ' xd-q-done' : ''}`} ref={card}>
       {question.frameUrl ? (
-        <img className="xd-thumb" src={question.frameUrl} alt="The learner's bench photo" />
+        <button type="button" className="xd-thumb-btn" onClick={onPhoto} aria-label="Show the bench photo full size">
+          <img className="xd-thumb" src={question.frameUrl} alt="" />
+        </button>
       ) : (
         <span className="xd-thumb" aria-hidden="true" />
       )}
@@ -590,71 +622,235 @@ function QuestionCard({ question, expert, now, stillOpen, focused, hold, onAnswe
         <p className="xd-q-step">
           {question.skillTitle} · Step {question.stepNumber}
         </p>
-        <p className="xd-q-text">“{shownQuestion(question.question)}”</p>
-        {question.judgeSaid !== null && <p className="xd-muted xd-small-text">The AI was not sure: {question.judgeSaid}</p>}
-        {!open && stillOpen && (
-          <button type="button" className="xd-btn xd-primary" onClick={() => setOpen(true)}>
-            Answer with photo
-          </button>
-        )}
-        {(open || !stillOpen) && (
-          <div className="xd-answer">
-            <p className="xd-muted xd-small-text">
-              Step {question.stepNumber}: {question.stepTitle}. {question.stepInstruction}
-            </p>
-            <label className="xd-field-label">
-              Your answer
-              <textarea
-                className="xd-field"
-                rows={3}
-                maxLength={REPLY_MAX_LENGTH}
-                value={reply}
-                onChange={(e) => changeReply(e.target.value)}
-                disabled={sending}
-              />
-            </label>
-            <input ref={fileRef} type="file" accept="image/*" className="xd-hidden" onChange={pickPhoto} tabIndex={-1} aria-hidden="true" />
-            {photo ? (
-              <div className="xd-photo">
-                <img src={photo.url} alt="Your photo for this answer" />
-                <button
-                  type="button"
-                  className="xd-x"
-                  aria-label="Remove the photo"
-                  onClick={() => {
-                    setPhoto(null)
-                    hold(reply.trim() !== '')
-                  }}
-                  disabled={sending}
-                >
-                  ✕
-                </button>
-              </div>
-            ) : (
-              <button type="button" className="xd-btn xd-gold" onClick={() => fileRef.current?.click()} disabled={sending || preparing}>
-                {preparing ? 'Getting the photo ready' : 'Add a photo'}
-              </button>
-            )}
-            {answeredElsewhere && <p className="xd-error">This question was already answered. Your reply was not sent.</p>}
-            <div className="xd-btns">
-              <button type="button" className="xd-btn xd-primary" onClick={send} disabled={sending || preparing || !stillOpen || replyProblem(reply) !== null}>
-                {sending ? 'Sending' : 'Send answer'}
-              </button>
-              {!stillOpen && !sending ? (
-                <button type="button" className="xd-btn" onClick={() => hold(false)}>
-                  Remove
-                </button>
-              ) : (
-                <button type="button" className="xd-btn" onClick={() => setOpen(false)} disabled={sending}>
-                  Close
-                </button>
-              )}
-            </div>
-            {error && <p className="xd-error">{error}</p>}
-          </div>
-        )}
+        <p className="xd-q-text xd-clamp">“{shownQuestion(question.question)}”</p>
+        {answer && <p className="xd-q-answered">✓ {answeredLine(answer.reply.expertName, answer.reply.answeredAt, now)}</p>}
+        <button type="button" className={`xd-btn xd-small${answer ? '' : ' xd-primary'}`} onClick={onOpen}>
+          {answer ? 'View' : 'Answer'}
+        </button>
       </div>
     </li>
+  )
+}
+
+// The answer panel: a side panel on a computer, the whole screen on a phone. The large photo
+// (tap for full size), the question, what the AI said and the step (both folded), then the
+// answer box, Add a photo and Send; or, once answered anywhere, who answered and what.
+function AnswerPanel({
+  card,
+  lookup,
+  expert,
+  now,
+  draft,
+  onDraft,
+  popupOpen,
+  onPhoto,
+  onClose,
+  onSent,
+  onRefused,
+}: {
+  card: { question: OpenQuestion; answer: Answered | null } | null
+  // A linked question that is not open: still being read, not found, or the read failed.
+  lookup: 'reading' | 'missing' | 'failed' | null
+  expert: Expert
+  now: Date
+  draft: string
+  onDraft: (text: string) => void
+  // The full size photo is on top: Esc closes that first.
+  popupOpen: boolean
+  onPhoto: (src: string, alt: string) => void
+  onClose: () => void
+  onSent: (question: OpenQuestion, reply: AnsweredReply) => void
+  // The server refused the reply: someone answered first, so read who.
+  onRefused: (question: OpenQuestion) => void
+}) {
+  const [photo, setPhoto] = useState<{ bytes: Uint8Array; url: string } | null>(null)
+  const [preparing, setPreparing] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const closeRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    closeRef.current?.focus()
+  }, [])
+  useEffect(
+    () => () => {
+      if (photo) URL.revokeObjectURL(photo.url)
+    },
+    [photo],
+  )
+  // The page behind stays still while the panel is open.
+  useEffect(() => {
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = before
+    }
+  }, [])
+  // While a reply is sending the panel stays, so its result is never missed.
+  const close = useCallback(() => {
+    if (!sending) onClose()
+  }, [sending, onClose])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !popupOpen) close()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [popupOpen, close])
+
+  async function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setPreparing(true)
+    setError(null)
+    try {
+      const bytes = await shrinkPhoto(file, REPLY_PHOTO_MAX_BYTES)
+      setPhoto({ bytes, url: URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' })) })
+    } catch (e) {
+      console.error('Could not use the photo', e)
+      setError('Could not use this photo. Try another one.')
+    } finally {
+      setPreparing(false)
+    }
+  }
+
+  const question = card?.question ?? null
+  const answer = card?.answer ?? null
+
+  async function send() {
+    if (!question || answer || replyProblem(draft)) return
+    setSending(true)
+    setError(null)
+    try {
+      await replyToQuestion(question, draft, expert, photo?.bytes)
+      onSent(question, { text: draft.trim(), expertName: expert.name, answeredAt: new Date(), ...(photo ? { photoUrl: jpegDataUrl(photo.bytes) } : {}) })
+    } catch (e) {
+      console.error('Could not send the reply', e)
+      if (e instanceof AlreadyAnsweredError) onRefused(question)
+      setError(
+        e instanceof AlreadyAnsweredError
+          ? 'This question was already answered. Your reply was not sent.'
+          : 'Could not send your reply. Please try again.',
+      )
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <>
+      <div className="xd-sheet-back" onClick={close} aria-hidden="true" />
+      <aside className="xd-sheet" role="dialog" aria-modal="true" aria-labelledby="xd-sheet-heading">
+        <div className="xd-sheet-head">
+          <p className="xd-lbl" id="xd-sheet-heading">
+            {question ? (question.origin === 'judge' ? 'AUTO ASKED BY AI' : 'ASKED BY LEARNER') : 'QUESTION'}
+            {question?.createdAt && ` · ${timeAgo(question.createdAt, now)}`}
+          </p>
+          <button type="button" className="xd-btn xd-small xd-sheet-x" onClick={close} ref={closeRef} aria-label="Close the answer panel" disabled={sending}>
+            ✕
+          </button>
+        </div>
+        {!question && (lookup === 'reading' || lookup === null) && <p className="xd-muted">Loading the question</p>}
+        {!question && lookup === 'missing' && <p className="xd-muted">That question could not be found.</p>}
+        {!question && lookup === 'failed' && <p className="xd-error">Could not load this question. Check your connection, then open it again.</p>}
+        {question && (
+          <div className="xd-sheet-body">
+            {question.frameUrl && (
+              <button
+                type="button"
+                className="xd-sheet-photo"
+                onClick={() => onPhoto(question.frameUrl, "The learner's bench photo")}
+                aria-label="Show the bench photo full size"
+              >
+                <img src={question.frameUrl} alt="The learner's bench photo" />
+              </button>
+            )}
+            <p className="xd-q-step">
+              {question.skillTitle} · Step {question.stepNumber}
+            </p>
+            <p className="xd-sheet-question">“{shownQuestion(question.question)}”</p>
+            {question.judgeSaid !== null && (
+              <details className="xd-fold">
+                <summary>What the AI said</summary>
+                <p>{question.judgeSaid}</p>
+              </details>
+            )}
+            <details className="xd-fold">
+              <summary>
+                Step {question.stepNumber}: {question.stepTitle}
+              </summary>
+              <p>{question.stepInstruction}</p>
+            </details>
+            {answer ? (
+              <div className="xd-answered">
+                <p className="xd-q-answered">✓ {answeredLine(answer.reply.expertName, answer.reply.answeredAt, now)}</p>
+                <p>{answer.reply.text}</p>
+                {answer.reply.photoUrl && (
+                  <button type="button" className="xd-sheet-photo xd-small-photo" onClick={() => onPhoto(answer.reply.photoUrl!, "The expert's photo")} aria-label="Show the expert's photo full size">
+                    <img src={answer.reply.photoUrl} alt="The expert's photo" />
+                  </button>
+                )}
+                {draft.trim() !== '' && <p className="xd-muted xd-small-text">Your reply was not sent.</p>}
+              </div>
+            ) : (
+              <div className="xd-answer">
+                <label className="xd-field-label">
+                  Your answer
+                  <textarea
+                    className="xd-field"
+                    rows={5}
+                    maxLength={REPLY_MAX_LENGTH}
+                    value={draft}
+                    onChange={(e) => onDraft(e.target.value)}
+                    disabled={sending}
+                  />
+                </label>
+                <input ref={fileRef} type="file" accept="image/*" className="xd-hidden" onChange={pickPhoto} tabIndex={-1} aria-hidden="true" />
+                {photo ? (
+                  <div className="xd-photo">
+                    <img src={photo.url} alt="Your photo for this answer" />
+                    <button type="button" className="xd-x" aria-label="Remove the photo" onClick={() => setPhoto(null)} disabled={sending}>
+                      ✕
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" className="xd-btn xd-gold" onClick={() => fileRef.current?.click()} disabled={sending || preparing}>
+                    {preparing ? 'Getting the photo ready' : 'Add a photo'}
+                  </button>
+                )}
+                <button type="button" className="xd-btn xd-primary" onClick={send} disabled={sending || preparing || replyProblem(draft) !== null}>
+                  {sending ? 'Sending' : 'Send'}
+                </button>
+                {error && <p className="xd-error">{error}</p>}
+              </div>
+            )}
+          </div>
+        )}
+      </aside>
+    </>
+  )
+}
+
+// A photo at full size over the page. ✕, Esc or a click outside the photo closes it.
+function PhotoPopup({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    closeRef.current?.focus()
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [onClose])
+  return (
+    <div className="xd-popup" role="dialog" aria-modal="true" aria-label={alt} onClick={onClose}>
+      <img src={src} alt={alt} onClick={(e) => e.stopPropagation()} />
+      <button type="button" className="xd-popup-x" onClick={onClose} ref={closeRef} aria-label="Close the photo">
+        ✕
+      </button>
+    </div>
   )
 }
 

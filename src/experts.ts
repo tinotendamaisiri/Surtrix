@@ -7,6 +7,7 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   onSnapshot,
   query,
@@ -116,6 +117,32 @@ function toOpenQuestion(snapshot: DocumentSnapshot): OpenQuestion {
     origin: data.origin === 'judge' ? 'judge' : 'learner',
     createdAt: createdAt && typeof createdAt.toDate === 'function' ? createdAt.toDate() : null,
   }
+}
+
+// Who answered a question, and how: an expert's reply (only experts can write one).
+export type AnsweredReply = { text: string; expertName: string; answeredAt: Date | null; photoUrl?: string }
+
+function toAnsweredReply(value: unknown): AnsweredReply | null {
+  if (!value || typeof value !== 'object') return null
+  const reply = value as Record<string, unknown>
+  if (typeof reply.text !== 'string') return null
+  const at = reply.answeredAt as Timestamp | undefined
+  return {
+    text: reply.text,
+    expertName: text(reply.expertName),
+    answeredAt: at && typeof at.toDate === 'function' ? at.toDate() : null,
+    ...(reply.photo instanceof Bytes ? { photoUrl: `data:image/jpeg;base64,${reply.photo.toBase64()}` } : {}),
+  }
+}
+
+// One question as the server has it, with its reply once answered, or null when there is none.
+// The dashboard reads it when a question leaves the open list or a link names one that is not
+// open, so it shows who answered and is never answered twice. From the server only: a reply
+// this page is still sending, which the server may refuse, never counts as the answer.
+export async function readQuestion(questionId: string): Promise<{ question: OpenQuestion; reply: AnsweredReply | null } | null> {
+  const snapshot = await getDocFromServer(doc(db, 'questions', questionId))
+  if (!snapshot.exists()) return null
+  return { question: toOpenQuestion(snapshot), reply: toAnsweredReply(snapshot.data().reply) }
 }
 
 // The questions this expert answered, as who asked them, for Learners helped (#105).

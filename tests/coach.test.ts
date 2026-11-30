@@ -1,5 +1,5 @@
 import { describeWiringCheck, STEP_CHECK_SYSTEM_PROMPT } from '../src/wiring.ts'
-import { watchKind } from '../src/coach.ts'
+import { cameraConstraints, watchKind } from '../src/coach.ts'
 import { stepCheckWords } from '../src/coachVoice.ts'
 // Moving through a skill's steps on the coach screen.
 import { describe, expect, test } from 'vitest'
@@ -111,4 +111,9 @@ describe('electronics words only where they fit (Nov 30)', () => {
     expect(STEP_CHECK_SYSTEM_PROMPT).not.toContain('electronics')
     expect(stepCheckWords(true).heading).toBe('Last wiring check')
   })
+})
+
+test('the camera opens the back one where there is one, or the one the learner switched to (Nov 30)', () => {
+  expect(cameraConstraints()).toEqual({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+  expect(cameraConstraints('cam-2')).toEqual({ video: { deviceId: { exact: 'cam-2' } }, audio: false })
 })

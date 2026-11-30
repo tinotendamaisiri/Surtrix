@@ -25,6 +25,13 @@ export type CoachSkill = {
   steps: CoachStep[]
 }
 
+// The camera to open: a chosen one (Switch camera), or else the back camera where there is one
+// (Nov 30: phones opened the front camera, showing the learner's face instead of the bench). A
+// laptop with no back camera ignores the wish and opens its usual one.
+export function cameraConstraints(deviceId?: string): { video: object; audio: false } {
+  return { video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } }, audio: false }
+}
+
 // Electronics words (wiring, the LED) only where they fit (Nov 30): the LED demo and skills in
 // an electronics, electrical or soldering trade. The LED is watched only when a step has one.
 // Parts and tools that make a skill electronics whatever its trade says (or when it has none).

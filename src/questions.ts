@@ -193,6 +193,8 @@ export function watchMyQuestions(
       (snapshot) =>
         onChange(
           snapshot.docs
+            // A question the team closed (a test, Nov 30) is gone for the learner too.
+            .filter((d) => d.get('status') !== 'closed')
             .map(toQuestion)
             .sort((a, b) => sortTime(b) - sortTime(a)),
         ),

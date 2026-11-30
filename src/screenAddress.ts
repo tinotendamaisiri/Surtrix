@@ -8,6 +8,8 @@ export type ScreenAddress =
   // The Skills page (#83) on its All skills or My skills tab.
   | { screen: 'skills'; tab: SkillsTab }
   | { screen: 'new-skill' }
+  // Do something new (Nov 29): the learner says what they want to do and Gemini drafts it.
+  | { screen: 'do-something-new' }
   // Editing one of the user's own skills on the Create a skill screen (#106).
   | { screen: 'edit-skill'; skillId: string }
   | { screen: 'coach'; skillId: string }
@@ -15,9 +17,12 @@ export type ScreenAddress =
   // questionId: opened from a phone alert's link (#129), scrolled to that question.
   | { screen: 'expert'; questionId?: string }
 
-export function screenFromHash(hash: string): ScreenAddress {
+// dev: running under npm run dev (Screen.tsx passes it). The capture test page (#158) can make
+// cloud model calls, so it opens only there; on staging and live its address goes home.
+export function screenFromHash(hash: string, dev = false): ScreenAddress {
   if (hash === '#new-skill') return { screen: 'new-skill' }
-  if (hash === '#capture-test') return { screen: 'capture-test' }
+  if (hash === DO_SOMETHING_NEW_HASH) return { screen: 'do-something-new' }
+  if (hash === '#capture-test' && dev) return { screen: 'capture-test' }
   if (hash === '#expert') return { screen: 'expert' }
   if (hash === SKILLS_HASH) return { screen: 'skills', tab: 'all' }
   if (hash === MY_SKILLS_HASH) return { screen: 'skills', tab: 'mine' }
@@ -54,6 +59,7 @@ export function editSkillHash(skillId: string): string {
 }
 
 export const NEW_SKILL_HASH = '#new-skill'
+export const DO_SOMETHING_NEW_HASH = '#do-something-new'
 
 export const SKILLS_HASH = '#skills'
 export const MY_SKILLS_HASH = '#skills/mine'

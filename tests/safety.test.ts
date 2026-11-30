@@ -55,8 +55,9 @@ describe('badges on the catalog and the demo', () => {
     expect(exampleSkills.filter((s) => s.badges.length > 0).length).toBeGreaterThan(30)
   })
 
-  test('the LED demo: electricity on step 4 only, and on its card', () => {
+  test('the LED demo: safety glasses for the skill, electricity on step 4 only, both on its card', () => {
+    expect(demoSkill.badges).toEqual(['safety-glasses'])
     expect(demoSkill.steps.map((s) => s.badges ?? [])).toEqual([[], [], [], ['electricity']])
-    expect(pinnedSkill.badges).toEqual(['electricity'])
+    expect(pinnedSkill.badges).toEqual(['safety-glasses', 'electricity'])
   })
 })

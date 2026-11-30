@@ -5,9 +5,9 @@ import { CARD_BADGES } from './safety.ts'
 import './Landing.css'
 import LandingFooter from './LandingFooter.tsx'
 import { HERO_IMAGE, HERO_SMALL_IMAGE } from './landingImages.ts'
-import { exampleSkills, type CatalogSkill } from './skillCatalog.ts'
+import { catalogSkills, type CatalogSkill } from './skillCatalog.ts'
 import { cardTag, exampleLine, landingRows } from './skillsPage.ts'
-import { SKILLS_HASH } from './screenAddress.ts'
+import { coachHash, DO_SOMETHING_NEW_HASH, SKILLS_HASH } from './screenAddress.ts'
 import Wordmark from './Wordmark.tsx'
 
 // Home is the landing page (#51): the approved design rebuilt in the app's own React and
@@ -33,6 +33,9 @@ export default function Home({ section }: { section?: 'how' }) {
               </button>
               <a href={SKILLS_HASH}>Skills</a>
             </nav>
+            <a className="landing-pill landing-pill-expert" href={DO_SOMETHING_NEW_HASH}>
+              Do something new
+            </a>
             <a className="landing-pill landing-pill-expert" href="#expert">
               I am an expert
             </a>
@@ -52,6 +55,9 @@ export default function Home({ section }: { section?: 'how' }) {
           <div className="landing-actions">
             <a className="landing-pill landing-pill-yellow" href={SKILLS_HASH}>
               Try the demo
+            </a>
+            <a className="landing-pill landing-pill-outline" href={DO_SOMETHING_NEW_HASH}>
+              Do something new
             </a>
             <a className="landing-pill landing-pill-outline" href="#new-skill">
               Create a skill
@@ -109,10 +115,10 @@ function HeroPhoto() {
   )
 }
 
-// The landing's Skills section (#83): two rows of all 44 example skills from the skills
-// catalog, sliding slowly in opposite directions, and a button to the Skills page.
+// The landing's Skills section (#83): two rows of every catalog skill, the four home skills
+// first (#158), sliding slowly in opposite directions, and a button to the Skills page.
 function SkillsSection() {
-  const [top, bottom] = landingRows(exampleSkills)
+  const [top, bottom] = landingRows(catalogSkills)
   return (
     <section className="landing-skills">
       <div className="landing-glow" aria-hidden="true" />
@@ -120,18 +126,19 @@ function SkillsSection() {
         <h2>
           Every procedure becomes a skill
           <br />
-          <span className="landing-gradient">verified by experts.</span>
+          <span className="landing-gradient">with an expert behind it.</span>
         </h2>
         <p>
-          Skills checked by real experts, from auto mechanics, welding and electronics to cooking, home repair, first aid,
-          crafts and lab science. Or create your own from any procedure.
+          Skills from auto mechanics and electronics to cooking, home repair, crafts and lab science. A Surtrix expert answers
+          your questions, and skills drafted with AI say so until the expert reviews them. Or create your own from any
+          procedure.
         </p>
       </div>
       <Carousel skills={top} />
       <Carousel skills={bottom} reverse />
       <div className="landing-see-all">
         <a className="landing-pill landing-pill-outline" href={SKILLS_HASH}>
-          See all {exampleSkills.length} skills
+          See all {catalogSkills.length} skills
         </a>
       </div>
     </section>
@@ -141,7 +148,7 @@ function SkillsSection() {
 // Two copies of the cards side by side, sliding by one copy per loop, so the loop never
 // shows a seam. The second copy is hidden from screen readers and, with reduced motion,
 // from view. reverse: the row slides right.
-function Carousel({ skills, reverse = false }: { skills: CatalogSkill[]; reverse?: boolean }) {
+function Carousel({ skills, reverse = false }: { skills: CatalogCard[]; reverse?: boolean }) {
   return (
     <div className="landing-marquee">
       <ul className={`landing-track${reverse ? ' landing-track-reverse' : ''}`}>
@@ -156,8 +163,12 @@ function Carousel({ skills, reverse = false }: { skills: CatalogSkill[]; reverse
   )
 }
 
-// An example skill: display only, not a link (settled j).
-function SkillCard({ skill, copy = false }: { skill: CatalogSkill; copy?: boolean }) {
+// A catalog card with its link when it has one: a home skill verified by Tino (#158).
+type CatalogCard = CatalogSkill & { href?: string }
+
+// A catalog card. A drafted skill (Nov 29) has a Start pill and no verified tick; an example
+// skill is display only, not a link (settled j).
+function SkillCard({ skill, copy = false }: { skill: CatalogCard; copy?: boolean }) {
   return (
     <li className={copy ? 'landing-card-copy' : undefined} aria-hidden={copy || undefined}>
       <div className="landing-card">
@@ -175,10 +186,15 @@ function SkillCard({ skill, copy = false }: { skill: CatalogSkill; copy?: boolea
           <p>{skill.description}</p>
           <SafetyBadges badges={skill.badges} max={CARD_BADGES} className="landing-badges" />
           <span className="landing-ticks">
-            <Tick>Verified by {skill.expert}</Tick>
+            <span className="landing-tick-line">{skill.aiDrafted ? 'For' : 'By'} {skill.expert}</span>
             <Tick>{skill.steps} steps</Tick>
           </span>
           <p className="landing-card-example">{exampleLine(skill)}</p>
+          {skill.skillId && (
+            <a className="landing-start" href={coachHash(skill.skillId)} tabIndex={copy ? -1 : undefined}>
+              Start
+            </a>
+          )}
         </div>
       </div>
     </li>
@@ -201,7 +217,7 @@ const steps: { number: string; where: string; title: string; text: string; icon:
     number: '01',
     where: 'YOU OR AN EXPERT',
     title: 'Pick or create a skill',
-    text: 'Pick a skill verified by experts, or make one from what you already have: documents, photos, a video, a YouTube link or a voice note. Surtrix drafts the steps, tools and safety badges, and you check them.',
+    text: 'Pick a skill, or make one from what you already have: documents, photos, a video, a YouTube link or a voice note. Surtrix drafts the steps, tools and safety badges, and you check them.',
     icon: (
       <>
         <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />

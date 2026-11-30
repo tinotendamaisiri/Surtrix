@@ -1,10 +1,12 @@
 // The skills catalog (#83): every skill card on the Skills page and in the landing
 // carousel, from the approved design's skills.json (Nov 18). Both pages read this one
-// list, so they never drift apart. Only the pinned LED card is a real skill; the 44
-// others are examples, display only, until experts publish real skills (#52). Expert
-// names, step counts and times are placeholders. Photos are in public/landing (Pexels,
-// free license).
+// list, so they never drift apart. The pinned LED card is the verified demo. Since Nov 29,
+// 37 of the 44 other cards are real skills drafted by AI for Tino's expert account
+// (src/draftedSkills.ts): their steps, time and badges are the saved skill's. The other seven
+// stay examples, display only, with placeholder expert names, steps and times. Photos are
+// in public/landing (Pexels, free license).
 import { DEMO_SKILL_ID } from './demoSkill.ts'
+import { DRAFTED_BY, draftedSkills } from './draftedSkills.ts'
 import type { BadgeId } from './safety.ts'
 import { coachHash } from './screenAddress.ts'
 
@@ -20,8 +22,12 @@ export type CatalogSkill = {
   time: string
   // Practice only, not for real emergencies (first aid): shown as TRAINING ONLY.
   trainingOnly?: true
-  // What to wear and watch out for (#104), chosen by trade and task on Nov 26.
+  // What to wear and watch out for (#104), chosen by trade and task on Nov 26; on a drafted
+  // skill, the saved skill's own.
   badges: readonly BadgeId[]
+  // A real skill drafted by AI and not yet reviewed (Nov 29): it opens at #coach/{skillId}.
+  skillId?: string
+  aiDrafted?: true
 }
 
 // The one live skill, pinned for judges on the Skills page.
@@ -34,11 +40,11 @@ export const pinnedSkill: CatalogSkill & { href: string } = {
   expert: 'Surtrix team',
   steps: 4,
   time: '10 min',
-  badges: ['electricity'],
+  badges: ['safety-glasses', 'electricity'],
   href: coachHash(DEMO_SKILL_ID),
 }
 
-export const exampleSkills: readonly CatalogSkill[] = [
+const designedSkills: readonly CatalogSkill[] = [
   {
     image: 'skill-brakes.jpg',
     trade: 'Auto mechanics',
@@ -527,3 +533,93 @@ export const exampleSkills: readonly CatalogSkill[] = [
     badges: ['gloves', 'safety-glasses', 'electricity', 'chemical-burns'],
   },
 ]
+
+// The designed cards, with the drafted skills' own id, steps, time and badges, under Tino's name.
+export const exampleSkills: readonly CatalogSkill[] = designedSkills.map((card) => {
+  const drafted = draftedSkills[card.title]
+  if (!drafted) return card
+  return {
+    ...card,
+    skillId: drafted.skillId,
+    aiDrafted: true,
+    expert: DRAFTED_BY,
+    steps: drafted.steps,
+    time: `${drafted.minutes} min`,
+    badges: drafted.badges,
+  }
+})
+
+// Four easy home skills judges can test with no kit (Tino, Nov 29), pinned in Quick to test next
+// to the LED demo. Real skills at skills/{skillId}, drafted by the Create a skill pipeline,
+// checked for sense, and verified by Tino; created by his expert account and published under his
+// name. steps and time are the saved skill's. Photos: Pexels, free license.
+export const quickSkills: readonly (CatalogSkill & { skillId: string; href: string })[] = [
+  {
+    image: 'skill-paper-airplane.jpg',
+    trade: 'Home',
+    level: 'Beginner',
+    title: 'Fold a paper airplane',
+    description: 'Fold one sheet of paper into a classic dart that flies straight.',
+    expert: DRAFTED_BY,
+    steps: 8,
+    time: '5 min',
+    badges: [],
+    skillId: 'home-fold-a-paper-airplane',
+    href: coachHash('home-fold-a-paper-airplane'),
+  },
+  {
+    image: 'skill-tshirt-fold.jpg',
+    trade: 'Home',
+    level: 'Beginner',
+    title: 'Fold a T-shirt the fast way',
+    description: 'Pinch, cross and flip to fold a T-shirt into a neat square in seconds.',
+    expert: DRAFTED_BY,
+    steps: 6,
+    time: '2 min',
+    badges: [],
+    skillId: 'home-fold-a-t-shirt-the-fast-way',
+    href: coachHash('home-fold-a-t-shirt-the-fast-way'),
+  },
+  {
+    image: 'skill-remote-batteries.jpg',
+    trade: 'Home',
+    level: 'Beginner',
+    title: 'Change the batteries in a TV remote',
+    description: 'Open the cover, fit new batteries the right way round, and test the remote.',
+    expert: DRAFTED_BY,
+    steps: 6,
+    time: '2 min',
+    badges: [],
+    skillId: 'home-change-the-batteries-in-a-tv-remote',
+    href: coachHash('home-change-the-batteries-in-a-tv-remote'),
+  },
+  {
+    image: 'skill-ab-wheel.jpg',
+    trade: 'Home',
+    level: 'Beginner',
+    title: 'Assemble an ab wheel',
+    description: 'Put the axle bar through the wheel, fit the two handles, and check it rolls freely.',
+    expert: DRAFTED_BY,
+    steps: 7,
+    time: '5 min',
+    badges: [],
+    skillId: 'home-assemble-an-ab-wheel',
+    href: coachHash('home-assemble-an-ab-wheel'),
+  },
+]
+
+// The drafted example skills, not yet reviewed: their Workspace says so.
+export const DRAFTED_SKILL_IDS: ReadonlySet<string> = new Set(exampleSkills.flatMap((s) => (s.skillId ? [s.skillId] : [])))
+
+// Every catalog skill that is a real published skill: it shows as its catalog card, not again
+// under From experts.
+export const CATALOG_SKILL_IDS: ReadonlySet<string> = new Set([...DRAFTED_SKILL_IDS, ...quickSkills.map((s) => s.skillId)])
+
+// A catalog skill's card photo, for its card on the expert dashboard; null for any other skill.
+export function catalogImage(skillId: string): string | null {
+  return [...exampleSkills, ...quickSkills].find((s) => s.skillId === skillId)?.image ?? null
+}
+
+// Every card in All skills and the landing carousel, in order: the four home skills lead
+// (Tino, Nov 30, #158), so a judge meets a two minute desk task before a car or a bench job.
+export const catalogSkills: readonly (CatalogSkill & { href?: string })[] = [...quickSkills, ...exampleSkills]

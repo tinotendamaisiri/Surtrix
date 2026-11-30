@@ -246,3 +246,20 @@ describe('the warning on a chat answer (#95)', () => {
     expect(partNotSeen('battery', reading('s1', 'no', 'no'), 's1')).toBeNull()
   })
 })
+
+describe('LED and electronics words only where they fit (Nov 30)', () => {
+  it('a skill with no LED is never asked about one, and its line has no LED', () => {
+    const kind = { electronics: false, led: false }
+    expect(benchQuestion(['sheet of printer paper'], kind)).toBe(
+      'Look at this photo of a workbench. For each item below, answer yes if it is visible in the photo, no if it is not, or not sure. Items: sheet of printer paper. Judge only from the photo.',
+    )
+    expect(benchAnswerSchema(['sheet of printer paper'], false)).toEqual({
+      type: 'object',
+      properties: { parts: { type: 'object', properties: { 'sheet of printer paper': { type: 'string', enum: ['yes', 'no', 'not sure'] } }, required: ['sheet of printer paper'] } },
+      required: ['parts'],
+    })
+    const answer = parseBenchAnswer('{"parts":{"sheet of printer paper":"yes"}}', ['sheet of printer paper'], false)
+    expect(answer).toEqual({ parts: [{ name: 'sheet of printer paper', seen: 'yes' }], ledLit: null })
+    expect(describeBenchAnswer(answer)).toBe('Seen: sheet of printer paper.')
+  })
+})

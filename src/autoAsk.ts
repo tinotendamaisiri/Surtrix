@@ -12,15 +12,16 @@ export type AutoAsk = { id: string; stepId: string; said: string } & (
   | { kind: 'picking' }
   // pick: the saved answer that fits, and which model picked it, in how long.
   | { kind: 'saved'; pick: { answer: SavedAnswer; source: string; ms: number } }
-  // questionId: the question being waited on, once known.
-  | { kind: 'asking' | 'queued' | 'still-waiting'; questionId: string | null }
+  // questionId: the question being waited on, once known. frame: the bench photo it was asked
+  // with, as a base64 JPEG, shown with the notification.
+  | { kind: 'asking' | 'queued' | 'still-waiting'; questionId: string | null; frame?: string }
   | { kind: 'limit' | 'failed' | 'panel-open' }
 )
 
 // What a notification says about the run, for each state that has a status line.
 export const AUTO_ASK_STATUS: Record<Exclude<AutoAsk['kind'], 'notice' | 'saved'>, string> = {
   picking: 'Checking saved expert answers…',
-  asking: 'Asking an expert…',
+  asking: 'Not sure about this, asking a real expert…',
   queued: "An expert will be asked when you're back online.",
   'still-waiting': 'Still waiting for an expert.',
   limit: 'The AI has asked 3 experts this session. You can send this one yourself below.',
@@ -38,7 +39,9 @@ export function autoAskStatus(kind: Exclude<AutoAsk['kind'], 'notice' | 'saved'>
 // The learner's choice: on, off, or not made yet (the first time notice shows).
 export type AutoAskChoice = 'on' | 'off' | null
 
-const CHOICE_KEY = 'surtrix.askExpertsForMe'
+// Since an unsure chat reply also asks, with the learner's own message (#143), a yes given to
+// the older notice, which named only the photo and the step, is asked again: hence v2.
+const CHOICE_KEY = 'surtrix.askExpertsForMe.v2'
 
 type ChoiceStore = { getItem(key: string): string | null; setItem(key: string, value: string): void }
 
@@ -95,9 +98,9 @@ export const JUDGE_QUESTION = 'Is my wiring right for this step?'
 
 // A new unsure check while the manual panel is open (#69) brings its own photo and words;
 // the learner's question stays if they typed one, else it is the ready made one.
-export function questionAfterNewCheck(current: string | null): string {
-  const typed = current !== null && current.trim() !== '' && current !== JUDGE_QUESTION
-  return typed ? current : JUDGE_QUESTION
+export function questionAfterNewCheck(current: string | null, ready: string = JUDGE_QUESTION): string {
+  const typed = current !== null && current.trim() !== '' && current !== ready
+  return typed ? current : ready
 }
 
 // After no saved answer fits: wait for the question already open on this step; else leave
@@ -130,3 +133,28 @@ export function manualSendBlocked(
 }
 
 export const MANUAL_SEND_BLOCKED = 'An expert is already being asked about this step.'
+
+// A picture this dark (average brightness out of 255) shows an expert nothing, so the AI never
+// asks one about it by itself (Nov 30: a black frame was offered to an expert); the learner is
+// told to light the bench instead.
+export const TOO_DARK_BRIGHTNESS = 20
+
+// RGBA pixels' average brightness, 0 to 255 (Rec. 709 weights).
+export function averageBrightness(rgba: ArrayLike<number>): number {
+  let sum = 0
+  const pixels = Math.floor(rgba.length / 4)
+  if (pixels === 0) return 0
+  for (let i = 0; i < pixels * 4; i += 4) sum += 0.2126 * rgba[i]! + 0.7152 * rgba[i + 1]! + 0.0722 * rgba[i + 2]!
+  return sum / pixels
+}
+
+export function tooDarkForExpert(brightness: number | null): boolean {
+  return brightness !== null && brightness < TOO_DARK_BRIGHTNESS
+}
+
+export const TOO_DARK_TEXT =
+  'The camera picture is too dark for an expert to see anything. Turn on a light or move the camera, then press Mark step done again.'
+
+// After an unsure chat reply with a picture too dark to send.
+export const TOO_DARK_CHAT_TEXT =
+  'The camera picture is too dark to send to an expert. Turn on a light or move the camera, then ask again.'

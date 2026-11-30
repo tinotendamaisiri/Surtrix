@@ -3,8 +3,10 @@ import { readdirSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import { demoSkill } from '../src/demoSkill.ts'
 import { HERO_IMAGE, HERO_SMALL_IMAGE } from '../src/landingImages.ts'
-import { exampleSkills, pinnedSkill } from '../src/skillCatalog.ts'
+import { CATALOG_SKILL_IDS, catalogImage, catalogSkills, DRAFTED_SKILL_IDS, exampleSkills, pinnedSkill, quickSkills } from '../src/skillCatalog.ts'
+import { DRAFTED_BY, draftedSkills } from '../src/draftedSkills.ts'
 import {
+  AI_DRAFTED_LINE,
   ALL_TRADES,
   allSkillsShown,
   CHIP_SLIDE_SPEED,
@@ -52,25 +54,87 @@ test('the three first aid cards, and only they, are training only, from a field 
     expect(cardTag(s)).toBe('TRAINING ONLY')
     expect(exampleLine(s)).toBe('Example skill · Not for real emergencies')
   }
-  const other = exampleSkills.find((s) => !s.trainingOnly)!
-  expect(cardTag(other)).toBe('✓ VERIFIED')
+  const other = exampleSkills.find((s) => !s.trainingOnly && !s.aiDrafted)!
+  expect(cardTag(other)).toBe('EXAMPLE')
   expect(exampleLine(other)).toBe('Example skill')
 })
 
+// Tino, Nov 29: every card but six became a real skill drafted by AI for his account. Nov 30
+// (#158): the light switch is mains work, so it went back to display only.
+const DISPLAY_ONLY = [
+  'Run a MIG tack weld',
+  'Wire a control panel relay',
+  'Replace a light switch',
+  'Service a chainsaw',
+  'Practice CPR on a manikin',
+  'Wrap a sprained ankle',
+  'Apply a tourniquet',
+]
+
+test('37 cards are drafted skills; the first aid, relay, light switch, chainsaw and welding cards stay display only', () => {
+  const drafted = exampleSkills.filter((s) => s.skillId)
+  expect(drafted).toHaveLength(37)
+  expect([...exampleSkills.filter((s) => !s.skillId).map((s) => s.title)].sort()).toEqual([...DISPLAY_ONLY].sort())
+  expect(Object.keys(draftedSkills).sort()).toEqual(drafted.map((s) => s.title).sort())
+  expect(DRAFTED_SKILL_IDS.size).toBe(37)
+  expect(CATALOG_SKILL_IDS.size).toBe(41)
+  expect(CATALOG_SKILL_IDS.has('example-replace-a-light-switch')).toBe(false)
+  const lightSwitch = exampleSkills.find((s) => s.title === 'Replace a light switch')!
+  expect(lightSwitch.aiDrafted).toBeUndefined()
+  expect(cardTag(lightSwitch)).toBe('EXAMPLE')
+  expect(exampleLine(lightSwitch)).toBe('Example skill')
+  expect(CATALOG_SKILL_IDS.has(pinnedSkill.href.split('/')[1]!)).toBe(false)
+})
+
+test('a drafted card is marked AI drafted, never verified, under Tino, with its skill\'s own steps and time', () => {
+  for (const s of exampleSkills.filter((c) => c.skillId)) {
+    expect(s.aiDrafted).toBe(true)
+    expect(cardTag(s)).toBe('AI DRAFTED')
+    expect(exampleLine(s)).toBe(AI_DRAFTED_LINE)
+    expect(s.expert).toBe(DRAFTED_BY)
+    expect(s.skillId).toMatch(/^example-[a-z0-9-]+$/)
+    expect(s.steps).toBeGreaterThanOrEqual(1)
+    expect(s.steps).toBeLessThanOrEqual(40)
+    expect(s.time).toMatch(/^\d+ min$/)
+    expect(catalogImage(s.skillId!)).toBe(s.image)
+  }
+  expect(AI_DRAFTED_LINE).toBe('AI drafted · Reviewed by Tino soon')
+  expect(catalogImage('sample-led')).toBeNull()
+  // The LED demo keeps its verified tag.
+  expect(cardTag(pinnedSkill)).toBe('✓ VERIFIED')
+})
+
 test('public/landing holds exactly the photos the pages use, each card its own', () => {
-  const used = [HERO_IMAGE, HERO_SMALL_IMAGE, pinnedSkill.image, ...exampleSkills.map((s) => s.image)]
+  const used = [HERO_IMAGE, HERO_SMALL_IMAGE, pinnedSkill.image, ...exampleSkills.map((s) => s.image), ...quickSkills.map((s) => s.image)]
   expect(new Set(used).size).toBe(used.length)
   expect(readdirSync(landingFolder).sort()).toEqual([...used].sort())
 })
 
-test('the landing rows hold all 44 skills once, alternating, so each row mixes trades', () => {
-  const [top, bottom] = landingRows(exampleSkills)
-  expect(top).toHaveLength(22)
-  expect(bottom).toHaveLength(22)
-  expect(new Set([...top, ...bottom]).size).toBe(44)
-  expect(top[0]).toBe(exampleSkills[0])
-  expect(bottom[0]).toBe(exampleSkills[1])
-  expect(new Set(top.slice(0, 6).map((s) => s.trade)).size).toBeGreaterThan(3)
+test('the landing rows hold all 48 catalog skills once, alternating, so each row mixes trades', () => {
+  const [top, bottom] = landingRows(catalogSkills)
+  expect(top).toHaveLength(24)
+  expect(bottom).toHaveLength(24)
+  expect(new Set([...top, ...bottom]).size).toBe(48)
+  expect(new Set(top.slice(0, 8).map((s) => s.trade)).size).toBeGreaterThan(3)
+})
+
+test('the four home skills lead the catalog, so both landing rows and All skills start with them (#158)', () => {
+  expect(catalogSkills).toHaveLength(48)
+  expect(catalogSkills.slice(0, 4)).toEqual(quickSkills)
+  expect(catalogSkills.slice(4)).toEqual(exampleSkills)
+  const [top, bottom] = landingRows(catalogSkills)
+  expect(top.slice(0, 2)).toEqual([quickSkills[0], quickSkills[2]])
+  expect(bottom.slice(0, 2)).toEqual([quickSkills[1], quickSkills[3]])
+  // No brake job, mains work or anything display only comes before them.
+  const shown = allSkillsShown([], catalogSkills, '', ALL_TRADES)
+  expect(shown.examples.slice(0, 4).map((s) => s.title)).toEqual(quickSkills.map((s) => s.title))
+  expect(shown.count).toBe('48 skills')
+  // A home skill keeps its link and reads as verified by Tino, not as an example.
+  for (const s of catalogSkills.slice(0, 4)) {
+    expect(s.href).toMatch(/^#coach\/home-/)
+    expect(cardTag(s)).toBe('✓ VERIFIED')
+    expect(exampleLine(s)).toBe('Verified by Tino')
+  }
 })
 
 test('the chips are All, Electronics, then every trade once, in the order the catalog names them', () => {
@@ -82,7 +146,7 @@ test('the chips are All, Electronics, then every trade once, in the order the ca
 
 test('search matches the title, trade, description and expert, in any case; a chip keeps its trade only', () => {
   const brakes = exampleSkills[0]
-  for (const words of ['brake', 'AUTO mechanics', 'caliper', 'okafor', '  pads ']) expect(skillMatches(brakes, words, ALL_TRADES)).toBe(true)
+  for (const words of ['brake', 'AUTO mechanics', 'caliper', 'tino', '  pads ']) expect(skillMatches(brakes, words, ALL_TRADES)).toBe(true)
   expect(skillMatches(brakes, 'pottery', ALL_TRADES)).toBe(false)
   expect(skillMatches(brakes, '', 'Auto mechanics')).toBe(true)
   expect(skillMatches(brakes, '', 'Welding')).toBe(false)
@@ -100,8 +164,11 @@ test('the pinned LED card shows for All and Electronics and its own words, and h
 test('the count, the step text and the placeholder note read as designed, with no dashes', () => {
   expect(countText(44)).toBe('44 skills')
   expect(countText(1)).toBe('1 skill')
-  expect(stepsAndTime(exampleSkills[0])).toBe('9 steps · 60 min')
-  expect(PLACEHOLDER_NOTE).toBe('Example skills: expert names, steps and times are placeholders until experts publish real skills.')
+  expect(stepsAndTime({ steps: 9, time: '60 min' })).toBe('9 steps · 60 min')
+  expect(stepsAndTime(exampleSkills[0])).toBe(`${draftedSkills['Replace front brake pads']!.steps} steps · ${draftedSkills['Replace front brake pads']!.minutes} min`)
+  expect(PLACEHOLDER_NOTE).toBe(
+    'AI drafted skills are ready to start and wait for Tino to review them. Example skills are display only, with placeholder names, steps and times.',
+  )
   for (const s of [pinnedSkill, ...exampleSkills]) {
     for (const text of [s.trade, s.title, s.description, s.expert, s.time]) expect(text).not.toMatch(/[\u2013\u2014]| - /)
   }
@@ -157,4 +224,24 @@ test('the count line includes the published skills shown', () => {
 test('a published card says its step count in words', () => {
   expect(stepsText(1)).toBe('1 step')
   expect(stepsText(6)).toBe('6 steps')
+})
+
+test('the four home skills are pinned next to the LED demo, verified by Tino, each opening its own skill', () => {
+  expect(quickSkills.map((s) => s.title)).toEqual([
+    'Fold a paper airplane',
+    'Fold a T-shirt the fast way',
+    'Change the batteries in a TV remote',
+    'Assemble an ab wheel',
+  ])
+  for (const s of quickSkills) {
+    expect(cardTag(s)).toBe('✓ VERIFIED')
+    expect(s.aiDrafted).toBeUndefined()
+    expect(s.expert).toBe(DRAFTED_BY)
+    expect(s.skillId).toMatch(/^home-[a-z0-9-]+$/)
+    expect(s.href).toBe(`#coach/${s.skillId}`)
+    expect(CATALOG_SKILL_IDS.has(s.skillId)).toBe(true)
+    expect(DRAFTED_SKILL_IDS.has(s.skillId)).toBe(false)
+    expect(catalogImage(s.skillId)).toBe(s.image)
+    for (const text of [s.title, s.description, s.time]) expect(text).not.toMatch(/[\u2013\u2014]| - /)
+  }
 })

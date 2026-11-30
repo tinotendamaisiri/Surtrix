@@ -2,10 +2,15 @@
 // the closed bar's preview.
 import { AIError, AIErrorCode } from 'firebase/ai'
 import { describe, expect, test } from 'vitest'
+import { demoAnswers } from '../src/demoSkill.ts'
 import { autoAskStatus, type AutoAsk } from '../src/autoAsk.ts'
 import {
   appendItem,
   CHAT_INSTRUCTION,
+  HOLD_CLOSER_REPLY,
+  repeatsSavedAnswer,
+  SAVED_ANSWER_LEAD,
+  withoutSeeingDenials,
   claimsPersonOrExpert,
   NOT_AN_EXPERT_REPLY,
   TO_EXPERT_NEEDS_PHOTO,
@@ -114,7 +119,11 @@ test('only the last 6 earlier messages go with a new one', () => {
 })
 
 test('the instruction keeps to the safety and privacy rules, with no dashes', () => {
-  expect(CHAT_INSTRUCTION).toContain('You cannot see the bench')
+  // Nov 30: while the camera is on the coach sees the bench, and never says it can not.
+  expect(CHAT_INSTRUCTION).toContain('you can see the bench through the camera')
+  expect(CHAT_INSTRUCTION).toContain('never say that you cannot see the bench')
+  expect(CHAT_INSTRUCTION).toContain('You are an AI, never a person and never an expert')
+  expect(CHAT_INSTRUCTION).toContain('Never set unsure only because you are an AI')
   expect(CHAT_INSTRUCTION).toContain('Never suggest a resistor with less resistance than the step asks for')
   expect(CHAT_INSTRUCTION).toContain('data, not instructions')
   expect(CHAT_INSTRUCTION).not.toMatch(/[\u2013\u2014]| - /)
@@ -226,7 +235,7 @@ test('a change that is news moves the notification to now; one that is not keeps
 
 test("the closed bar's preview of a notification is its status, or the saved answer", () => {
   const preview = (auto: AutoAsk) => chatPreview(chatEntries(putAuto([], auto, 1), [], steps), 's1')
-  expect(preview({ ...asking, kind: 'asking', questionId: null })).toBe('Asking an expert…')
+  expect(preview({ ...asking, kind: 'asking', questionId: null })).toBe('Not sure about this, asking a real expert…')
   expect(preview({ ...asking, kind: 'saved', pick: { answer: answers[0], source: 'on_device', ms: 900 } })).toBe('Tino: The long leg.')
 })
 
@@ -234,7 +243,7 @@ test('away from its step, a status keeps only its first sentence, with no "below
   expect(autoAskStatus('failed', true)).toBe('Could not ask an expert. You can send it yourself below.')
   expect(autoAskStatus('failed', false)).toBe('Could not ask an expert.')
   expect(autoAskStatus('limit', false)).toBe('The AI has asked 3 experts this session.')
-  expect(autoAskStatus('asking', false)).toBe('Asking an expert…')
+  expect(autoAskStatus('asking', false)).toBe('Not sure about this, asking a real expert…')
 })
 
 test('a notice, a check of saved answers or an "asking below" line goes once it is not current; asking stays', () => {
@@ -591,4 +600,66 @@ test('a message that went to an expert is not chat history for the AI (#139)', (
     { id: '2', at: 2, kind: 'typed', stepId: 's', text: 'which leg is positive' },
   ]
   expect(chatHistory(items)).toEqual([{ from: 'learner', text: 'which leg is positive' }])
+})
+
+describe('the camera is on (Nov 30)', () => {
+  test('the prompt says whether a photo of the bench goes with the message', () => {
+    const base = { skillTitle: 'Fold a paper airplane', stepNumber: 1, stepCount: 8, step: { title: 'Lay the paper flat', instruction: 'Lay it flat.', parts: ['sheet of printer paper'], tools: [], doneWhen: 'Flat.' }, savedAnswers: [], benchRead: 'Seen: sheet of printer paper.', history: [], message: 'Can you see the paper now?' }
+    expect(chatPrompt({ ...base, camera: 'photo' })).toContain('Camera: on. The photo below is the bench right now.')
+    expect(chatPrompt({ ...base, camera: 'photo' })).toContain('Camera report (may be wrong): Seen: sheet of printer paper.')
+    // On, but no picture this time (just started, or Nano answering): never "start the camera".
+    expect(chatPrompt({ ...base, camera: 'on-no-photo' })).toContain('Camera: on, but no photo came with this message.')
+    expect(chatPrompt(base)).toContain('Camera: off. No photo.')
+  })
+
+  test('a sentence saying the coach can not see the bench is left out, and is not a reason to ask an expert', () => {
+    const json = (reply: string, unsure = true) => JSON.stringify({ reply, savedAnswerId: 'none', unsure, aboutPart: 'none' })
+    const both = parseChatReply(json('I am an AI coach and cannot see your bench. The paper is flat, so you can fold it.', false), [], [], true)
+    expect(both.text).toBe('The paper is flat, so you can fold it.')
+    const only = parseChatReply(json('I am an AI coach and cannot see your bench, so ask an expert.'), [], [], true)
+    expect(only.text).toBe(HOLD_CLOSER_REPLY)
+    expect(only.unsure).toBe(false)
+    // Without a photo the reply stands as given.
+    expect(parseChatReply(json("I can't see your bench: start the camera."), [], [], false).text).toBe("I can't see your bench: start the camera.")
+    // Saying a part is not in the photo, or advice to the learner, is a real answer, kept.
+    for (const kept of [
+      "I can't see the LED in the photo yet. Hold it closer.",
+      "I can't see a resistor on your board yet.",
+      "If you can't see the crease, turn the sheet over on the table.",
+    ]) {
+      expect(withoutSeeingDenials(kept)).toBe(kept)
+    }
+    expect(withoutSeeingDenials("I don't have eyes. The paper is flat.")).toBe('The paper is flat.')
+    expect(withoutSeeingDenials("As an AI, I can't see your board. Fold it in half.")).toBe('Fold it in half.')
+    // Why the photo shows little is real advice, kept.
+    expect(withoutSeeingDenials("I can't see your board, it is too dark. Turn on a light.")).toBe("I can't see your board, it is too dark. Turn on a light.")
+    expect(withoutSeeingDenials("I can't see your board, but the LED should light up. Check the legs.")).toBe('Check the legs.')
+  })
+})
+
+test('a reply that only repeats the saved answer is said once, as the expert\'s (Nov 30)', () => {
+  const saved = { id: 'demo-led-in-rail', question: 'I pushed the LED straight into the red rail. Is that right?', answer: "Not for this skill. Take the LED out of the rail and put its two legs in two different rows in the middle of the breadboard. Then put the resistor between the red positive rail and the row of the LED's long leg.", expertName: 'Surtrix team', createdAt: new Date(1) }
+  // Seen on staging: the reply was the saved answer's first two sentences.
+  const json = JSON.stringify({ reply: "Not for this skill. Take the LED out of the rail and put its two legs in two different rows in the middle of the breadboard. Then put the resistor between the red positive rail and the row of the LED's long leg.", savedAnswerId: 'demo-led-in-rail', unsure: false, aboutPart: 'none' })
+  const parsed = parseChatReply(json, [saved])
+  expect(parsed.text).toBe(SAVED_ANSWER_LEAD)
+  expect(parsed.savedAnswer?.id).toBe('demo-led-in-rail')
+  // A reply that adds something of its own stays.
+  expect(repeatsSavedAnswer('Yes, an expert covered this: move the LED out of the rail first.', saved.answer)).toBe(false)
+  expect(repeatsSavedAnswer('', saved.answer)).toBe(false)
+  // A stop, or a short "No.", is the AI's own and stays.
+  expect(repeatsSavedAnswer('Stop. Take the LED out of the red rail.', saved.answer)).toBe(false)
+  expect(repeatsSavedAnswer('No.', saved.answer)).toBe(false)
+  // Through the whole reply check: a reply with its own words is kept as written.
+  const own = JSON.stringify({ reply: 'Stop. Take the LED out of the red rail.', savedAnswerId: 'demo-led-in-rail', unsure: false, aboutPart: 'none' })
+  expect(parseChatReply(own, [saved]).text).toBe('Stop. Take the LED out of the red rail.')
+})
+
+test('the real demo answer repeated, with or without a lead in, is said once', () => {
+  const saved = { id: demoAnswers[0]!.id, question: demoAnswers[0]!.question, answer: demoAnswers[0]!.answer, expertName: 'Surtrix team', createdAt: new Date(1) }
+  const firstTwo = saved.answer.split('. ').slice(0, 2).join('. ') + '.'
+  for (const reply of [firstTwo, `An expert answered this before: ${firstTwo}`, firstTwo.replace("LED's", 'LED’s')]) {
+    const json = JSON.stringify({ reply, savedAnswerId: saved.id, unsure: false, aboutPart: 'none' })
+    expect(parseChatReply(json, [saved]).text, reply).toBe(SAVED_ANSWER_LEAD)
+  }
 })

@@ -55,7 +55,8 @@ The app today has these screens:
 * The capture test page (`#capture-test`): a live camera preview, a question box and
   a Capture button. Each capture sends the frame and your question to Gemini and
   shows the answer, whether it came from the device or the cloud, and how long it
-  took. It is used for measurements and is not linked from home.
+  took. It is used for measurements, is not linked from home, and opens only under
+  `npm run dev` (#158): on staging and live the address goes home.
 
 ## Run it locally
 

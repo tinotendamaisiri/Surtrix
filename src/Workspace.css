@@ -1689,3 +1689,75 @@ main.workspace {
   color: #a89e8f;
   margin-top: 2px;
 }
+
+/* Who answered (ExpertByline): the expert's name and the verified badge. */
+.ws-expert-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: #f4efe6;
+}
+
+.ws-verified-text {
+  color: #f9d440;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* An answer from a real expert stands out from the AI's lines. */
+.ws-note-expert {
+  border-color: rgba(249, 212, 64, 0.65);
+  background: rgba(249, 212, 64, 0.12);
+}
+
+.ws-note-headline {
+  font-weight: 600;
+  color: #f4efe6;
+}
+
+.ws-note-photo {
+  width: 100%;
+  max-height: 140px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.ws-note-said {
+  color: #a89e8f;
+}
+
+/* A drafted catalog skill (Nov 29): not reviewed yet. */
+.ws-drafted {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(249, 212, 64, 0.35);
+  color: #f4efe6;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Get ready under the camera (Nov 30): only on stacked layouts, where the chat is far below. */
+.ws-ready-bar {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .ws-ready-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(249, 212, 64, 0.07);
+    border: 1px solid rgba(249, 212, 64, 0.3);
+    color: #f4efe6;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .ws-ready-bar p {
+    margin: 0;
+  }
+}

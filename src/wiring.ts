@@ -34,7 +34,7 @@ export const WIRING_SYSTEM_PROMPT =
   'Judge only from the photo. Use short, plain sentences.'
 
 // The current step only: its "done when" already describes the board to judge.
-export function wiringPrompt(step: Omit<Step, 'tools'>): string {
+export function wiringPrompt(step: Omit<Step, 'tools'>, electronics = true): string {
   const parts = step.parts.length > 0 ? step.parts.join(', ') : 'none listed'
   return [
     `Step: ${step.title}`,
@@ -45,7 +45,7 @@ export function wiringPrompt(step: Omit<Step, 'tools'>): string {
     'Is this step done correctly in the photo?',
     'Answer "correct" if the photo shows the step done as described.',
     'Answer "not yet" if something is wrong or missing: say exactly what is wrong in whatIsWrong, and exactly what to move and where in whatToMove.',
-    'Answer "unsure" if the photo does not let you tell, for example the board is out of view, blurred or too dark: say why in whatIsWrong.',
+    `Answer "unsure" if the photo does not let you tell, for example the ${electronics ? 'board' : 'work'} is out of view, blurred or too dark: say why in whatIsWrong.`,
     'When the answer is "correct", leave whatIsWrong and whatToMove empty.',
   ].join('\n')
 }
@@ -80,11 +80,15 @@ export function parseWiringCheck(answer: string): WiringCheck {
   return check
 }
 
+// The same check on a skill that is not electronics (Nov 30): no wiring words.
+export const STEP_CHECK_SYSTEM_PROMPT = WIRING_SYSTEM_PROMPT.replace('hands-on electronics work', 'hands-on work')
+
 // The words shown under the step, and handed to Ask an Expert when the check is unsure.
-export function describeWiringCheck(check: WiringCheck): string {
+// electronics: the skill is electronics, so a correct step is "the wiring" (Nov 30).
+export function describeWiringCheck(check: WiringCheck, electronics = true): string {
   switch (check.verdict) {
     case 'correct':
-      return 'The wiring looks right.'
+      return electronics ? 'The wiring looks right.' : 'This step looks right.'
     case 'not yet':
       return [check.whatIsWrong, check.whatToMove].filter((part) => part !== '').join(' ')
     case 'unsure':

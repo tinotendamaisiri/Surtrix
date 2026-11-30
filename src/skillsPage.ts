@@ -41,12 +41,12 @@ export function publishedSkillMatches(skill: PublishedSkill, search: string, tra
 
 // What All skills shows below the pinned card for this search and chip: the published
 // skills, the example skills, and the count line for both together.
-export function allSkillsShown(
+export function allSkillsShown<T extends CatalogSkill>(
   published: readonly PublishedSkill[],
-  examples: readonly CatalogSkill[],
+  examples: readonly T[],
   search: string,
   trade: string,
-): { published: PublishedSkill[]; examples: CatalogSkill[]; count: string } {
+): { published: PublishedSkill[]; examples: T[]; count: string } {
   const publishedShown = published.filter((s) => publishedSkillMatches(s, search, trade))
   const examplesShown = examples.filter((s) => skillMatches(s, search, trade))
   return { published: publishedShown, examples: examplesShown, count: countText(publishedShown.length + examplesShown.length) }
@@ -66,14 +66,24 @@ export function stepsAndTime(skill: Pick<CatalogSkill, 'steps' | 'time'>): strin
   return `${skill.steps} ${skill.steps === 1 ? 'step' : 'steps'} · ${skill.time}`
 }
 
-// The muted line at the bottom of every example card (settled g, j and k).
-export function exampleLine(skill: Pick<CatalogSkill, 'trainingOnly'>): string {
+// A drafted skill's mark, never verified until Tino has reviewed it (Nov 29).
+export const AI_DRAFTED_LINE = 'AI drafted · Reviewed by Tino soon'
+
+// The muted line at the bottom of every catalog card (settled g, j and k). A verified skill
+// (one with its own link, #158) names who verified it.
+export function exampleLine(skill: Pick<CatalogSkill, 'trainingOnly' | 'aiDrafted' | 'expert'> & { href?: string }): string {
+  if (skill.aiDrafted) return AI_DRAFTED_LINE
+  if (skill.href) return `Verified by ${skill.expert}`
   return skill.trainingOnly ? 'Example skill · Not for real emergencies' : 'Example skill'
 }
 
-// The tag on the photo: TRAINING ONLY for practice skills, VERIFIED for the rest.
-export function cardTag(skill: Pick<CatalogSkill, 'trainingOnly'>): string {
-  return skill.trainingOnly ? 'TRAINING ONLY' : '✓ VERIFIED'
+// The tag on the photo: TRAINING ONLY for practice skills, AI DRAFTED for drafted skills,
+// EXAMPLE for the display only rest (Nov 29). Pinned skills (the LED demo and the four home
+// skills Tino verified) say verified.
+export function cardTag(skill: Pick<CatalogSkill, 'trainingOnly' | 'aiDrafted'> & { href?: string }): string {
+  if (skill.trainingOnly) return 'TRAINING ONLY'
+  if (skill.aiDrafted) return 'AI DRAFTED'
+  return skill.href ? '✓ VERIFIED' : 'EXAMPLE'
 }
 
 // The landing's two rows: the 1st, 3rd, 5th skill and on in the top row, the 2nd, 4th
@@ -83,7 +93,7 @@ export function landingRows<T>(skills: readonly T[]): [T[], T[]] {
 }
 
 export const PLACEHOLDER_NOTE =
-  'Example skills: expert names, steps and times are placeholders until experts publish real skills.'
+  'AI drafted skills are ready to start and wait for Tino to review them. Example skills are display only, with placeholder names, steps and times.'
 
 // The trade chip row's slide (#83, p): pixels a second, about as slow as the landing rows.
 export const CHIP_SLIDE_SPEED = 24

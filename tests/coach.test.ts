@@ -1,3 +1,6 @@
+import { describeWiringCheck, STEP_CHECK_SYSTEM_PROMPT } from '../src/wiring.ts'
+import { cameraConstraints, watchKind } from '../src/coach.ts'
+import { stepCheckWords } from '../src/coachVoice.ts'
 // Moving through a skill's steps on the coach screen.
 import { describe, expect, test } from 'vitest'
 import { followWiringCheck, goBack, goNext, markStepDone, startProgress } from '../src/coach.ts'
@@ -86,4 +89,31 @@ describe('the Done mark follows the latest wiring check', () => {
     const onStep3 = goNext(goNext(startProgress(3)))
     expect(followWiringCheck(onStep3, 0, 'correct')).toEqual({ stepIndex: 2, done: [true, false, false], finished: false })
   })
+})
+
+describe('electronics words only where they fit (Nov 30)', () => {
+  const step = (parts: string[]) => ({ id: 'step-1', title: 't', instruction: 'i', parts, doneWhen: 'd' })
+  test('the LED demo and electronics trades say wiring; the LED is watched only when a step has one', () => {
+    expect(watchKind({ id: 'sample-led', steps: [step(['LED'])] })).toEqual({ electronics: true, led: true })
+    expect(watchKind({ id: 'x', trade: 'Soldering', steps: [step(['header pins'])] })).toEqual({ electronics: true, led: false })
+    expect(watchKind({ id: 'home-fold-a-paper-airplane', trade: 'Home', steps: [step(['sheet of printer paper'])] })).toEqual({ electronics: false, led: false })
+    // An LED among the parts makes a skill electronics even with no trade (Create a skill).
+    expect(watchKind({ id: 'y', steps: [step(['LED strip'])] })).toEqual({ electronics: true, led: true })
+    expect(watchKind({ id: 'z', trade: 'Arduino', steps: [step(['USB cable'])] })).toEqual({ electronics: true, led: false })
+  })
+
+  test('elsewhere the card is the Last step check, with neutral words', () => {
+    const words = stepCheckWords(false)
+    expect(words.heading).toBe('Last step check')
+    for (const text of Object.values(words)) if (typeof text === 'string') expect(text).not.toMatch(/wiring|LED/)
+    expect(describeWiringCheck({ verdict: 'correct', whatIsWrong: '', whatToMove: '' }, false)).toBe('This step looks right.')
+    expect(describeWiringCheck({ verdict: 'correct', whatIsWrong: '', whatToMove: '' })).toBe('The wiring looks right.')
+    expect(STEP_CHECK_SYSTEM_PROMPT).not.toContain('electronics')
+    expect(stepCheckWords(true).heading).toBe('Last wiring check')
+  })
+})
+
+test('the camera opens the back one where there is one, or the one the learner switched to (Nov 30)', () => {
+  expect(cameraConstraints()).toEqual({ video: { facingMode: { ideal: 'environment' } }, audio: false })
+  expect(cameraConstraints('cam-2')).toEqual({ video: { deviceId: { exact: 'cam-2' } }, audio: false })
 })

@@ -175,6 +175,12 @@ test('a power swap for a power part is never offered, whoever wrote it; other su
     'A wall wart works.',
     'Use your laptop USB port.',
     'A power-supply works.',
+    'Plug it into the wall.',
+    'A bench supply works.',
+    'A USB adapter works.',
+    'Use a USB port on your laptop.',
+    'A LiPo pack works.',
+    'Use 4 AAs.',
   ]) {
     expect(safeAlternative('power module', alt), alt).toBeNull()
   }
@@ -183,6 +189,8 @@ test('a power swap for a power part is never offered, whoever wrote it; other su
   expect(safeAlternative('drill', 'A cordless battery drill works.')).toBe('A cordless battery drill works.')
   expect(safeAlternative('multimeter', 'A voltage tester works for this check.')).toBe('A voltage tester works for this check.')
   expect(safeAlternative('power module', null)).toBeNull()
+  expect(safeAlternative('5V regulator', 'Wire the 9V battery straight in.')).toBeNull()
+  expect(safeAlternative('18650 cell', 'A LiPo pack works.')).toBeNull()
   const items = [{ name: 'power module', kind: 'part' as const, alternative: 'A 9V battery works.' }, { name: 'drill', kind: 'tool' as const, alternative: 'A 12V cordless driver works.' }]
   const findings = [
     { name: 'power module', seen: false, alternative: 'A 9V battery works.' },

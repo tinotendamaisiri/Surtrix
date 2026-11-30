@@ -1,5 +1,6 @@
 // The Surtrix Workspace's pieces (#62): the top bar, the tools list, the parts list with
 // its picture modal, the step list, and the From live experts card. Coach.tsx lays them out.
+import { safeAlternative } from './getReady.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import SafetyBadges from './SafetyBadges.tsx'
 import { knownBadges } from './safety.ts'
@@ -114,7 +115,8 @@ export function ToolsList({ tools, details }: { tools: string[] | null; details?
               {tool.photoUrl ? <img src={tool.photoUrl} alt="" /> : <span className="ws-tool-icon" aria-hidden="true" />}
               <span>
                 <b>{tool.name}</b>
-                {tool.alternative && <span className="ws-tool-alt">{tool.alternative}</span>}
+                {/* A power swap for a power part is never shown, as Get ready never says it (Nov 30). */}
+                {safeAlternative(tool.name, tool.alternative ?? null) && <span className="ws-tool-alt">{tool.alternative}</span>}
               </span>
             </li>
           ))}

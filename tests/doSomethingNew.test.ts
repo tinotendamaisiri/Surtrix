@@ -82,6 +82,9 @@ test('a refusal by the word check names the risk (Nov 30)', () => {
   // Not mains or airbags: a socket wrench and a steering wheel cover go to the model.
   expect(plainDanger('replace a socket wrench')).toBeNull()
   expect(plainDanger('clean my steering wheel')).toBeNull()
+  // Removing it is airbag work.
+  expect(plainDanger('remove the steering wheel on my car')).toBe('Airbags, steering and fuel lines can seriously injure you, or fail on the road.')
+  expect(plainDanger('replace a car brake light bulb')).toBeNull()
   expect(dangerText(plainDanger('clean my roof gutters')!)).toBe(
     'This one is not safe to learn with an AI coach. A fall from a roof or a ladder can be fatal. Please ask a qualified professional or a Surtrix expert instead.',
   )

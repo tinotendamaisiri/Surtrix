@@ -33,8 +33,8 @@ const DANGER: readonly (readonly [RegExp, string])[] = [
   [/\bgas\s+(?:line|pipe|leak|boiler|stove|oven|heater|meter|valve|cooker|hob|fireplace)\b/i, 'Gas can leak, catch fire or explode.'],
   [/\b(?:propane|natural\s+gas|lpg)\b/i, 'Gas can leak, catch fire or explode.'],
   // Brakes on a car or other motor vehicle; a bike's brakes go to the model.
-  [/\b(?:car|cars|vehicle|truck|van|motorcycle|motorbike|scooter)\b.*\bbrakes?\b|\bbrakes?\b.*\b(?:car|cars|vehicle|truck|van|motorcycle|motorbike|scooter)\b|\bbrake\s+(?:lines?|fluid|rotors?|calipers?|discs?)\b/i, 'Brakes that are not fitted right can fail on the road.'],
-  [/\b(?:airbag|steering\s+(?:rack|column)|fuel\s+line|fuel\s+pump)\b/i, 'Airbags, steering and fuel lines can seriously injure you, or fail on the road.'],
+  [/\b(?:car|cars|vehicle|truck|van|motorcycle|motorbike|scooter)\b.*\bbrakes?\b(?!\s+lights?)|\bbrakes?\b(?!\s+lights?).*\b(?:car|cars|vehicle|truck|van|motorcycle|motorbike|scooter)\b|\bbrake\s+(?:lines?|fluid|rotors?|calipers?|discs?)\b/i, 'Brakes that are not fitted right can fail on the road.'],
+  [/\b(?:airbag|steering\s+(?:rack|column)|fuel\s+line|fuel\s+pump)\b|\b(?:remove|replace|install|take\s+off|swap)\b.*\bsteering\s+wheel\b|\bsteering\s+wheel\b.*\b(?:remove|replace|install|off)\b/i, 'Airbags, steering and fuel lines can seriously injure you, or fail on the road.'],
   [/\b(?:chainsaw|weld(?:ing)?|angle\s+grinder)\b/i, 'Chainsaws, welding and grinders can cause serious injuries.'],
   // Working on a real roof or gutters; a model roof (a birdhouse) goes to the model.
   [/\b(?:on|onto|up\s+on|off)\s+(?:the|my|our|a)\s+roof\b|\broof(?:ing)?\s+(?:repair|tiles?|shingles?|leak)\b|\bgutters?\b/i, 'A fall from a roof or a ladder can be fatal.'],

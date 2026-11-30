@@ -220,3 +220,19 @@ test('a power swap for a power part is never offered, whoever wrote it; other su
     { name: 'drill', alternative: 'A 12V cordless driver works.' },
   ])
 })
+
+test('a long list is cut short: three items in full, the rest named once (Nov 30)', () => {
+  const missing = ['jack', 'lug wrench', 'socket set', 'breaker bar', 'torque wrench'].map((name) => ({ name, alternative: null }))
+  expect(missingSpeech(missing)).toBe(
+    "I can't see everything yet. No jack? I don't know a safe alternative here, so get one before you start. No lug wrench? I don't know a safe alternative here, so get one before you start. No socket set? I don't know a safe alternative here, so get one before you start. I also can't see the breaker bar and torque wrench: get them before you start. Say \"check again\" when you have it, \"ready\" to start, or \"skip\".",
+  )
+})
+
+test('three missing items need no last sentence; a fourth with a substitute is named without a warning', () => {
+  const three = ['a', 'b', 'c'].map((name) => ({ name, alternative: 'Use a spoon.' }))
+  expect(missingSpeech(three)).not.toContain('I also')
+  const four = [...three, { name: 'd', alternative: 'Use a fork.' }]
+  expect(missingSpeech(four)).toContain("I also can't see the d.")
+  expect(missingSpeech([...three, { name: 'e', alternative: null }])).toContain("I also can't see the e: get them before you start.")
+  expect(missingSpeech(four)).not.toMatch(/[\u2013\u2014]/)
+})

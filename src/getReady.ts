@@ -126,7 +126,7 @@ const POWER_ITEM =
 // Another source of power named as a substitute: a battery or cell, a voltage, mains, an outlet,
 // a supply, bank, charger or adapter.
 const POWER_SWAP =
-  /\b\d+(?:\.\d+)?\s*v\b|\bvolts?\b|\bvoltage\b|\bbatter(?:y|ies)\b|\b(?:aa|aaa|coin|button)\s+cells?\b|\b(?:\d+\s+)?aa+s?\b|\b(?:cr\d{4}|pp3|lipo|18650)\b|\bli[\s-]?ion\b|\blithium\b|\bpower\s+(?:brick|pack)s?\b|\busb[\s-]?c?\s+(?:port|power)\b|\blab\s+supply\b|\bfrom\s+(?:your|a|the)\s+(?:laptop|computer|pc)\b|\b(?:power\s+)?cords?\b|\bextension\s+(?:leads?|cords?|cables?)\b|\bappliances?\b|\blamps?\b|\bsolar\b|\bmains\b|\b(?:outlet|socket|wall\s+plug|wall\s+wart|the\s+wall)\b|\bpower[\s-]?(?:supply|supplies|bank|banks|adapter|source)\b|\b(?:ac|dc|wall|usb)\s+adapter\b|\bpsu\b|\bbench\s+supply\b|\bchargers?\b|\btransformer\b|\busb\s+port\b/i
+  /\b\d+(?:\.\d+)?\s*v\b|\bvolts?\b|\bvoltage\b|\bbatter(?:y|ies)\b|\b(?:aa|aaa|coin|button)\s+cells?\b|\b(?:\d+\s+)?aa+s?\b|\b(?:cr\d{4}|pp3|lipo|18650)\b|\bli[\s-]?ion\b|\blithium\b|\bpower\s+(?:brick|pack)s?\b|\busb[\s-]?c?\s+(?:port|power)\b|\blab\s+supply\b|\bfrom\s+(?:your|a|the)\s+(?:laptop|computer|pc)\b|(?<!\bcharg(?:er|ing)\s)\b(?:power\s+)?cords?\b|\bextension\s+(?:leads?|cords?|cables?)\b|\bappliances?\b|\blamps?\b|\bsolar\b|\bmains\b|\b(?:outlet|socket|wall\s+plug|wall\s+wart|the\s+wall)\b|\bpower[\s-]?(?:supply|supplies|bank|banks|adapter|source)\b|\b(?:ac|dc|wall|usb)\s+adapter\b|\bpsu\b|\bbench\s+supply\b|\bchargers?\b(?!\s+(?:cables?|leads?|cords?))|\btransformer\b|\busb\s+port\b/i
 
 // A substitute that swaps another source of power in for a power part: never offered, whoever
 // wrote it (Nov 30: "A 9V battery with a snap connector" for the LED demo's 5 V power module).

@@ -190,7 +190,7 @@ export const CHAT_INSTRUCTION =
   'another. ' +
   'When you set savedAnswerId, the saved answer is shown and read after your reply: do not repeat ' +
   'it word for word. Answer only what it does not cover, such as what you see in the photo, or else ' +
-  'say in one short sentence that an expert answered this before. ' +
+  'reply exactly: An expert answered this before. ' +
   "Set savedAnswerId to a saved answer's id only when that answer's question asks the same " +
   'thing as the new message; otherwise, or if in doubt, set it to "none". ' +
   "Set aboutPart to the one part from this step's parts that the learner's message asks about; " +
@@ -390,13 +390,16 @@ export function parseChatReply(text: string, answers: SavedAnswer[], parts: stri
 export const SAVED_ANSWER_LEAD = 'An expert answered this before.'
 
 function plainWords(text: string): string[] {
-  return text.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').split(' ').filter(Boolean)
+  return text.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').split(' ').filter(Boolean)
 }
+
+// "An expert answered this before:" in front of a repeat is still a repeat.
+const LEAD_IN = /^\s*(?:an\s+expert\s+(?:answered|explained|said)\s+(?:this|that)(?:\s+before)?|as\s+an\s+expert\s+(?:explained|said)(?:\s+before)?)\s*[.:,]?\s*/i
 
 // Whether the reply is the saved answer said again: its words, in order, are a run of whole words
 // in the answer. A reply with any words of its own ("Stop.") is not, so nothing it adds is lost.
 export function repeatsSavedAnswer(reply: string, saved: string): boolean {
-  const r = plainWords(reply)
+  const r = plainWords(reply.replace(LEAD_IN, ''))
   if (r.length < 4) return false
   return ` ${plainWords(saved).join(' ')} `.includes(` ${r.join(' ')} `)
 }

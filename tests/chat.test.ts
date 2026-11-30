@@ -2,6 +2,7 @@
 // the closed bar's preview.
 import { AIError, AIErrorCode } from 'firebase/ai'
 import { describe, expect, test } from 'vitest'
+import { demoAnswers } from '../src/demoSkill.ts'
 import { autoAskStatus, type AutoAsk } from '../src/autoAsk.ts'
 import {
   appendItem,
@@ -652,4 +653,13 @@ test('a reply that only repeats the saved answer is said once, as the expert\'s 
   // Through the whole reply check: a reply with its own words is kept as written.
   const own = JSON.stringify({ reply: 'Stop. Take the LED out of the red rail.', savedAnswerId: 'demo-led-in-rail', unsure: false, aboutPart: 'none' })
   expect(parseChatReply(own, [saved]).text).toBe('Stop. Take the LED out of the red rail.')
+})
+
+test('the real demo answer repeated, with or without a lead in, is said once', () => {
+  const saved = { id: demoAnswers[0]!.id, question: demoAnswers[0]!.question, answer: demoAnswers[0]!.answer, expertName: 'Surtrix team', createdAt: new Date(1) }
+  const firstTwo = saved.answer.split('. ').slice(0, 2).join('. ') + '.'
+  for (const reply of [firstTwo, `An expert answered this before: ${firstTwo}`, firstTwo.replace("LED's", 'LED’s')]) {
+    const json = JSON.stringify({ reply, savedAnswerId: saved.id, unsure: false, aboutPart: 'none' })
+    expect(parseChatReply(json, [saved]).text, reply).toBe(SAVED_ANSWER_LEAD)
+  }
 })

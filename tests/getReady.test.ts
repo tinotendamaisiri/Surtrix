@@ -259,6 +259,13 @@ test('safety gear and anything holding a load is never swapped, whoever suggeste
     expect(safeAlternative(item, 'Something else works.'), item).toBeNull()
   }
   expect(safeAlternative('Wire brush', 'A stiff plastic brush works.')).toBe('A stiff plastic brush works.')
+  for (const item of ['Axle stands', 'Stepladder', 'Car ramps', 'Eye protection', 'Protective eyewear', 'Hearing protection', 'Earplugs', 'Earmuffs', 'Hard hat', 'Steel toe boots', 'Lock-out tags', 'CO2 extinguisher']) {
+    expect(safeAlternative(item, 'Something else works.'), item).toBeNull()
+  }
+  // Not safety gear: these keep a safe substitute.
+  for (const item of ['DC barrel jack', 'Wiring harness', 'Continuity tester', 'Solder mask']) {
+    expect(safeAlternative(item, 'A spare one from the kit works.'), item).toBe('A spare one from the kit works.')
+  }
   expect(withoutPowerSwaps([{ name: 'Safety glasses', alternative: 'Sunglasses work.' }])).toEqual([{ name: 'Safety glasses' }])
 })
 
@@ -267,5 +274,6 @@ test('names read naturally inside a sentence; acronyms keep their capitals', () 
   expect(inSentence('USB cable')).toBe('USB cable')
   expect(inSentence('LED')).toBe('LED')
   expect(inSentence('breadboard')).toBe('breadboard')
+  expect(inSentence('Arduino Uno')).toBe('Arduino Uno')
   expect(missingSpeech([{ name: 'Wire brush', alternative: null }])).toContain('No wire brush?')
 })

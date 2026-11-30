@@ -87,10 +87,10 @@
   color: #cfc6b8;
 }
 .xd-navpill:hover {
-  background: rgba(255, 236, 205, 0.08);
+  background: #2a2118;
 }
 .xd .xd-navpill.xd-on {
-  background: rgba(249, 212, 64, 0.12);
+  background: #2b2412;
   color: #f9d440;
 }
 .xd-count {
@@ -154,7 +154,10 @@
   color: #f4efe6;
 }
 .xd-btn:hover:not(:disabled) {
-  background: rgba(255, 236, 205, 0.08);
+  background: #2a2118;
+}
+.xd .xd-gold:hover:not(:disabled) {
+  background: #2b2412;
 }
 .xd-btn:disabled {
   opacity: 0.5;

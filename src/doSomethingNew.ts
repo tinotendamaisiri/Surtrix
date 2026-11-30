@@ -91,4 +91,14 @@ export function dangerText(reason: string): string {
   return `This one is not safe to learn with an AI coach. ${/[.!?]$/.test(why) ? why : `${why}.`} Please ask a qualified professional or a Surtrix expert instead.`
 }
 
+// Titles are sentence case everywhere in Surtrix; the model often gives Title Case ("Tie a
+// Shoelace Bow"). Only a title with every long word capitalised is changed, and acronyms (USB) and
+// the first word keep their capitals.
+export function sentenceCaseTitle(title: string): string {
+  const words = title.trim().split(/\s+/)
+  const long = words.slice(1).filter((w) => w.length > 3)
+  if (long.length === 0 || !long.every((w) => /^[A-Z][a-z]/.test(w))) return title.trim()
+  return words.map((w, i) => (i === 0 || /^[A-Z0-9]{2,}$/.test(w) ? w : w.charAt(0).toLowerCase() + w.slice(1))).join(' ')
+}
+
 export const NOT_A_TASK_TEXT = 'Surtrix could not turn that into hands on steps. Try a task you do with your hands, for example "fold a paper airplane".'

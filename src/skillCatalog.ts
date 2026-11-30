@@ -1,8 +1,8 @@
 // The skills catalog (#83): every skill card on the Skills page and in the landing
 // carousel, from the approved design's skills.json (Nov 18). Both pages read this one
 // list, so they never drift apart. The pinned LED card is the verified demo. Since Nov 29,
-// 38 of the 44 other cards are real skills drafted by AI for Tino's expert account
-// (src/draftedSkills.ts): their steps, time and badges are the saved skill's. The other six
+// 37 of the 44 other cards are real skills drafted by AI for Tino's expert account
+// (src/draftedSkills.ts): their steps, time and badges are the saved skill's. The other seven
 // stay examples, display only, with placeholder expert names, steps and times. Photos are
 // in public/landing (Pexels, free license).
 import { DEMO_SKILL_ID } from './demoSkill.ts'
@@ -619,3 +619,7 @@ export const CATALOG_SKILL_IDS: ReadonlySet<string> = new Set([...DRAFTED_SKILL_
 export function catalogImage(skillId: string): string | null {
   return [...exampleSkills, ...quickSkills].find((s) => s.skillId === skillId)?.image ?? null
 }
+
+// Every card in All skills and the landing carousel, in order: the four home skills lead
+// (Tino, Nov 30, #158), so a judge meets a two minute desk task before a car or a bench job.
+export const catalogSkills: readonly (CatalogSkill & { href?: string })[] = [...quickSkills, ...exampleSkills]

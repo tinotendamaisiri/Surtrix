@@ -67,11 +67,13 @@ main.landing {
 .landing .landing-pill-outline {
   border: 1px solid #4a3f33;
   color: #f4efe6;
+  background: #1c1610;
 }
 
 .landing .landing-pill-outline:hover {
   border-color: #f9d440;
   color: #f9d440;
+  background: #2a2118;
 }
 
 .landing .landing-pill-expert {
@@ -80,16 +82,17 @@ main.landing {
   padding: 0 16px;
   font-size: 13px;
   font-weight: 600;
+  background: #1c1610;
 }
 
 .landing .landing-pill-expert:hover {
-  background: rgba(249, 212, 64, 0.12);
+  background: #2b2412;
 }
 
 /* Sign in with Google and Sign out (#116): buttons styled like the outline pills. */
 .landing .landing-pill-account {
   border: 1px solid #4a3f33;
-  background: transparent;
+  background: #1c1610;
   color: #f4efe6;
   padding: 0 16px;
   font: inherit;
@@ -101,6 +104,7 @@ main.landing {
 .landing .landing-pill-account:hover {
   border-color: #f9d440;
   color: #f9d440;
+  background: #2a2118;
 }
 
 .landing :focus-visible {
@@ -178,7 +182,7 @@ main.landing {
   gap: 4px;
   padding: 5px;
   border-radius: 999px;
-  background: rgba(15, 11, 7, 0.55);
+  background: #16110c;
   border: 1px solid rgba(255, 236, 205, 0.12);
   backdrop-filter: blur(8px);
 }
@@ -419,10 +423,17 @@ main.landing {
   color: #cfc6b8;
 }
 
+/* The hero's two buttons, Try the demo and Create a skill, side by side at every width (Nov 30). */
 .landing-actions {
   display: flex;
-  flex-wrap: wrap;
   gap: 12px;
+}
+
+@media (max-width: 400px) {
+  .landing-actions .landing-pill {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
 }
 
 /* Sections */

@@ -64,7 +64,7 @@ main.skills-page {
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(15, 11, 7, 0.55);
+  background: #16110c;
   border: 1px solid rgba(255, 236, 205, 0.12);
 }
 
@@ -108,7 +108,7 @@ main.skills-page {
   padding: 0 20px;
   border-radius: 999px;
   border: 1px solid rgba(255, 236, 205, 0.18);
-  background: transparent;
+  background: #1c1610;
   color: #f4efe6;
   font: 500 14px Inter, sans-serif;
   text-decoration: none;
@@ -117,7 +117,7 @@ main.skills-page {
 }
 
 .skills-page .skills-btn:hover {
-  background: rgba(255, 236, 205, 0.08);
+  background: #2a2118;
   color: #f4efe6;
 }
 
@@ -128,7 +128,7 @@ main.skills-page {
 }
 
 .skills-page .skills-btn-gold:hover {
-  background: rgba(249, 212, 64, 0.1);
+  background: #2b2412;
   color: #f9d440;
 }
 
@@ -274,7 +274,7 @@ main.skills-page {
   padding: 0 16px;
   border-radius: 999px;
   border: 1px solid rgba(255, 236, 205, 0.12);
-  background: transparent;
+  background: #1c1610;
   color: #cfc6b8;
   font: 13px Inter, sans-serif;
   white-space: nowrap;

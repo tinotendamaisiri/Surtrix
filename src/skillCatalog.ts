@@ -1,8 +1,8 @@
 // The skills catalog (#83): every skill card on the Skills page and in the landing
 // carousel, from the approved design's skills.json (Nov 18). Both pages read this one
 // list, so they never drift apart. The pinned LED card is the verified demo. Since Nov 29,
-// 37 of the 44 other cards are real skills drafted by AI for Tino's expert account
-// (src/draftedSkills.ts): their steps, time and badges are the saved skill's. The other seven
+// 36 of the 44 other cards are real skills drafted by AI for Tino's expert account
+// (src/draftedSkills.ts): their steps, time and badges are the saved skill's. The other eight
 // stay examples, display only, with placeholder expert names, steps and times. Photos are
 // in public/landing (Pexels, free license).
 import { DEMO_SKILL_ID } from './demoSkill.ts'

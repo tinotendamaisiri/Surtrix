@@ -747,6 +747,8 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     const look = watch.look
     if (!look) {
       cantSeeRef.current = cantSeeRoundEnds(cantSeeRef.current)
+      // A break in watching (camera off, tab hidden) starts the count again.
+      doneReadingsRef.current = { stepId: '', count: 0 }
       return
     }
     if (look === lastLookRef.current) return
@@ -755,8 +757,10 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     if (readyPhaseRef.current !== 'off') return
     if (progress.finished || look.stepId !== step.id) return
     // Auto advance (Nov 30): two yes readings in a row move to the next step, no tap needed.
-    const counted = doneReadingsRef.current.stepId === look.stepId ? doneReadingsRef.current.count : 0
-    const count = look.answer.done === true ? counted + 1 : 0
+    // A step already done (the learner went back to it) never moves on by itself.
+    const counted =
+      doneReadingsRef.current.stepId === look.stepId && !progress.done[progress.stepIndex] ? doneReadingsRef.current.count : 0
+    const count = look.answer.done === true && !progress.done[progress.stepIndex] ? counted + 1 : 0
     doneReadingsRef.current = { stepId: look.stepId, count }
     if (count >= AUTO_ADVANCE_READINGS && !checking) {
       doneReadingsRef.current = { stepId: '', count: 0 }

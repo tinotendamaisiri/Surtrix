@@ -119,24 +119,29 @@ function usable(alternative: string | undefined): string | null {
   return alt
 }
 
-// A model's substitute that swaps in another source of power (a battery, a voltage, mains, a
-// power supply): never offered, whatever the prompt said (Nov 30: "A 9V battery with a snap
-// connector" for the LED demo's 5 V power module). The skill's own stored alternative is the
-// expert's, so it is kept.
-const POWER_SWAP = /\b\d+(?:\.\d+)?\s*v\b|\bvolts?\b|\bvoltage\b|\bbatter(?:y|ies)\b|\bmains\b|\bwall\s+(?:socket|outlet|plug)\b|\bpower\s+(?:supply|bank|adapter|source)\b|\bac\s+adapter\b/i
+// A part or tool that powers the build: a power module, a supply, a battery, a charger, a cable.
+const POWER_ITEM = /\bpower\b|\bbatter(?:y|ies)\b|\bcells?\b|\bcharger\b|\badapter\b|\bsupply\b|\bcables?\b|\busb\b|\bplug\b|\bmains\b/i
 
-export function safeModelAlternative(alternative: string | null): string | null {
-  return alternative && POWER_SWAP.test(alternative) ? null : alternative
+// Another source of power named as a substitute: a battery or cell, a voltage, mains, an outlet,
+// a supply, bank, charger or adapter.
+const POWER_SWAP =
+  /\b\d+(?:\.\d+)?\s*v\b|\bvolts?\b|\bvoltage\b|\bbatter(?:y|ies)\b|\b(?:aa|aaa|coin|button)\s+cells?\b|\b(?:cr\d{4}|pp3)\b|\bmains\b|\b(?:outlet|wall\s+socket|wall\s+plug|wall\s+wart)\b|\bpower[\s-]?(?:supply|supplies|bank|banks|adapter|source)\b|\b(?:ac|dc)\s+adapter\b|\bchargers?\b|\btransformer\b|\b(?:laptop|computer)\s+usb\s+port\b/i
+
+// A substitute that swaps another source of power in for a power part: never offered, whoever
+// wrote it (Nov 30: "A 9V battery with a snap connector" for the LED demo's 5 V power module).
+// Substitutes for other items (a cordless battery drill for a drill) are left alone.
+export function safeAlternative(itemName: string, alternative: string | null): string | null {
+  return alternative && POWER_ITEM.test(itemName) && POWER_SWAP.test(alternative) ? null : alternative
 }
 
 // What is missing, each with what to use instead: the skill's stored alternative first, else
-// the model's when it is safe, else none.
+// the model's, either only when it is safe, else none.
 export function missingItems(items: readonly ReadyItem[], findings: readonly ReadyFinding[]): Missing[] {
   return findings
     .filter((f) => !f.seen)
     .map((f) => {
       const stored = items.find((i) => key(i.name) === key(f.name))?.alternative
-      return { name: f.name, alternative: usable(stored) ?? safeModelAlternative(usable(f.alternative)) }
+      return { name: f.name, alternative: safeAlternative(f.name, usable(stored)) ?? safeAlternative(f.name, usable(f.alternative)) }
     })
 }
 

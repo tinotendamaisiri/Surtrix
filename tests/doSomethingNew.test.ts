@@ -79,6 +79,9 @@ test('a refusal by the word check names the risk (Nov 30)', () => {
   expect(plainDanger('replace a light switch')).toBe('Outlets, switches and light fittings run on mains electricity, which can kill.')
   expect(plainDanger('fix a gas leak')).toBe('Gas can leak, catch fire or explode.')
   expect(plainDanger('fold a paper airplane')).toBeNull()
+  // Not mains or airbags: a socket wrench and a steering wheel cover go to the model.
+  expect(plainDanger('replace a socket wrench')).toBeNull()
+  expect(plainDanger('clean my steering wheel')).toBeNull()
   expect(dangerText(plainDanger('clean my roof gutters')!)).toBe(
     'This one is not safe to learn with an AI coach. A fall from a roof or a ladder can be fatal. Please ask a qualified professional or a Surtrix expert instead.',
   )

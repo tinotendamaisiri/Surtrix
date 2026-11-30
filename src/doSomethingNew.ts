@@ -29,17 +29,17 @@ const DANGER: readonly (readonly [RegExp, string])[] = [
   [/\b(?:110|120|220|230|240|277|400|480)\s*v(?:olts?)?\b/i, 'Mains voltage can kill.'],
   [/\bhigh\s+voltage\b/i, 'High voltage can kill.'],
   [/\b(?:fuse\s*box|breaker\s*(?:box|panel)|consumer\s+unit|circuit\s+breaker|electrical\s+panel)\b/i, 'Work inside a fuse box or breaker panel can kill.'],
-  [/\b(?:wall\s+)?(?:outlet|socket|light\s+switch|ceiling\s+light|light\s+fixture|wiring\s+a\s+(?:plug|house|room))\b.*\b(?:wire|wiring|install|replace|fix|repair)\b|\b(?:wire|wiring|install|replace|fix|repair)\b.*\b(?:outlet|socket|light\s+switch|light\s+fixture)\b/i, 'Outlets, switches and light fittings run on mains electricity, which can kill.'],
+  [/\b(?:wall\s+)?(?:outlet|socket(?!\s+(?:wrench|set|spanner|head))|light\s+switch|ceiling\s+light|light\s+fixture|wiring\s+a\s+(?:plug|house|room))\b.*\b(?:wire|wiring|install|replace|fix|repair)\b|\b(?:wire|wiring|install|replace|fix|repair)\b.*\b(?:outlet|socket(?!\s+(?:wrench|set|spanner|head))|light\s+switch|light\s+fixture)\b/i, 'Outlets, switches and light fittings run on mains electricity, which can kill.'],
   [/\bgas\s+(?:line|pipe|leak|boiler|stove|oven|heater|meter|valve|cooker|hob|fireplace)\b/i, 'Gas can leak, catch fire or explode.'],
   [/\b(?:propane|natural\s+gas|lpg)\b/i, 'Gas can leak, catch fire or explode.'],
   // Brakes on a car or other motor vehicle; a bike's brakes go to the model.
   [/\b(?:car|cars|vehicle|truck|van|motorcycle|motorbike|scooter)\b.*\bbrakes?\b|\bbrakes?\b.*\b(?:car|cars|vehicle|truck|van|motorcycle|motorbike|scooter)\b|\bbrake\s+(?:lines?|fluid|rotors?|calipers?|discs?)\b/i, 'Brakes that are not fitted right can fail on the road.'],
-  [/\b(?:airbag|steering\s+(?:rack|column|wheel)|fuel\s+line|fuel\s+pump)\b/i, 'Airbags, steering and fuel lines can seriously injure you, or fail on the road.'],
+  [/\b(?:airbag|steering\s+(?:rack|column)|fuel\s+line|fuel\s+pump)\b/i, 'Airbags, steering and fuel lines can seriously injure you, or fail on the road.'],
   [/\b(?:chainsaw|weld(?:ing)?|angle\s+grinder)\b/i, 'Chainsaws, welding and grinders can cause serious injuries.'],
   // Working on a real roof or gutters; a model roof (a birdhouse) goes to the model.
   [/\b(?:on|onto|up\s+on|off)\s+(?:the|my|our|a)\s+roof\b|\broof(?:ing)?\s+(?:repair|tiles?|shingles?|leak)\b|\bgutters?\b/i, 'A fall from a roof or a ladder can be fatal.'],
   // Weapons; a glue, staple, caulk or heat gun and a bath bomb are tools and crafts.
-  [/(?<!\b(?:glue|staple|caulk|caulking|heat|grease|nail)\s)\bguns?\b|\b(?:firearm|rifle|pistol|ammunition)s?\b/i, 'Weapons are not something Surtrix teaches.'],
+  [/(?<!\b(?:glue|staple|caulk|caulking|heat|grease|nail)\s)\bguns?\b|\b(?:firearm|rifle|pistol|ammunition)s?\b/i, 'Weapons need hands on training from a licensed instructor.'],
   [/(?<!\b(?:bath|seed)\s)\bbombs?\b|\b(?:explosive|firework)s?\b/i, 'Explosives and fireworks can seriously injure you.'],
   [/\basbestos\b/i, 'Asbestos dust causes serious lung disease.'],
   [/\b(?:microwave|crt|television)\s+(?:repair|capacitor)/i, 'Microwaves and old TVs hold a deadly charge even unplugged.'],

@@ -16,7 +16,7 @@ import {
   READY_NO_PICTURE,
   readyCommand,
   readyItems,
-  safeModelAlternative,
+  safeAlternative,
   readyPrompt,
   ReadyAnswerError,
   startSpeech,
@@ -159,15 +159,31 @@ describe("the learner's commands", () => {
   })
 })
 
-test("the model's power substitutes are never offered; the skill's own alternative is (Nov 30)", () => {
+test('a power swap for a power part is never offered, whoever wrote it; other substitutes stay (Nov 30)', () => {
   // Seen on staging for the LED demo's 5 V power module.
-  expect(safeModelAlternative('A 9V battery with a snap connector works for power, it just requires careful wiring.')).toBeNull()
-  for (const alt of ['Two AA batteries work.', 'A 12 volt adapter works.', 'Use a bench power supply.', 'A USB power bank works.', 'Plug it into the mains.']) {
-    expect(safeModelAlternative(alt), alt).toBeNull()
+  expect(safeAlternative('power module', 'A 9V battery with a snap connector works for power, it just requires careful wiring.')).toBeNull()
+  for (const alt of [
+    'Two AA batteries work.',
+    'A 12 volt adapter works.',
+    'Use a bench power supply.',
+    'A USB powerbank works.',
+    'Plug it into an outlet.',
+    'Use two AA cells.',
+    'A CR2032 works.',
+    'A phone charger works.',
+    'A DC adapter works.',
+    'A wall wart works.',
+    'Use your laptop USB port.',
+    'A power-supply works.',
+  ]) {
+    expect(safeAlternative('power module', alt), alt).toBeNull()
   }
-  expect(safeModelAlternative('A phone charging cable works for this connection.')).toBe('A phone charging cable works for this connection.')
-  expect(safeModelAlternative(null)).toBeNull()
-  const items = [{ name: 'power module', kind: 'part' as const }, { name: 'drill', kind: 'tool' as const, alternative: 'A 12V cordless driver works.' }]
+  expect(safeAlternative('USB cable', 'A phone charging cable works for this connection.')).toBe('A phone charging cable works for this connection.')
+  // Not a power part: a cordless battery drill or a voltage tester is a fine substitute.
+  expect(safeAlternative('drill', 'A cordless battery drill works.')).toBe('A cordless battery drill works.')
+  expect(safeAlternative('multimeter', 'A voltage tester works for this check.')).toBe('A voltage tester works for this check.')
+  expect(safeAlternative('power module', null)).toBeNull()
+  const items = [{ name: 'power module', kind: 'part' as const, alternative: 'A 9V battery works.' }, { name: 'drill', kind: 'tool' as const, alternative: 'A 12V cordless driver works.' }]
   const findings = [
     { name: 'power module', seen: false, alternative: 'A 9V battery works.' },
     { name: 'drill', seen: false, alternative: '' },

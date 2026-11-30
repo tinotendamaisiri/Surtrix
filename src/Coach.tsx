@@ -1332,6 +1332,8 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
               </p>
               <h2>{step.title}</h2>
               {DRAFTED_SKILL_IDS.has(skill.id) && <p className="ws-drafted">{AI_DRAFTED_LINE}. Ask an expert before any risky step.</p>}
+              {/* The learner's own skill (Create a skill or Do something new): no expert checked it. */}
+              {skill.mine && !skill.published && <p className="ws-drafted">Your own skill, not checked by an expert. Ask one before any risky step.</p>}
               <SafetyBadges badges={step.badges} className="ws-step-badges" />
               <p className="ws-instruction">{step.instruction}</p>
               {step.parts.length > 0 && (

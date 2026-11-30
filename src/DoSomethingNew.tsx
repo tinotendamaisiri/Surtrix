@@ -34,17 +34,24 @@ export default function DoSomethingNew() {
     }
   }, [])
   const canHear = onDeviceRecognition() !== null
+  const startingRef = useRef(false)
+  const noVoice = () => setPhase({ kind: 'stopped', text: 'Voice is not available in this browser. Type it instead.' })
 
   // One phrase, heard on this device; the words land in the box to check before Go.
   async function hear() {
     if (listening) return stopRef.current?.()
+    if (startingRef.current) return
     const C = onDeviceRecognition()
-    if (!C) return
+    if (!C) return noVoice()
+    startingRef.current = true
     try {
-      if ((await C.available(PACK)) === 'unavailable' || !(await C.install(PACK))) return
+      if ((await C.available(PACK)) === 'unavailable' || !(await C.install(PACK))) return noVoice()
     } catch {
-      return
+      return noVoice()
+    } finally {
+      startingRef.current = false
     }
+    if (!onScreen.current) return
     const r = new C()
     r.lang = VOICE_LANG
     r.continuous = false
@@ -118,7 +125,10 @@ export default function DoSomethingNew() {
             placeholder="For example: fold a paper airplane"
             maxLength={NEW_TASK_MAX_LENGTH}
             value={task}
-            onChange={(e) => setTask(e.target.value)}
+            onChange={(e) => {
+              setTask(e.target.value)
+              if (phase.kind === 'stopped') setPhase({ kind: 'idle' })
+            }}
             disabled={working}
             autoComplete="off"
           />

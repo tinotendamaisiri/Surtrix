@@ -31,11 +31,15 @@ const DANGER: readonly RegExp[] = [
   /\b(?:wall\s+)?(?:outlet|socket|light\s+switch|ceiling\s+light|light\s+fixture|wiring\s+a\s+(?:plug|house|room))\b.*\b(?:wire|wiring|install|replace|fix|repair)\b|\b(?:wire|wiring|install|replace|fix|repair)\b.*\b(?:outlet|socket|light\s+switch|light\s+fixture)\b/i,
   /\bgas\s+(?:line|pipe|leak|boiler|stove|oven|heater|meter|valve|cooker|hob|fireplace)\b/i,
   /\b(?:propane|natural\s+gas|lpg)\b/i,
-  /\bbrakes?\b/i,
-  /\b(?:airbag|steering|fuel\s+line|fuel\s+pump)\b/i,
+  // Brakes on a car or other motor vehicle; a bike's brakes go to the model.
+  /\b(?:car|cars|vehicle|truck|van|motorcycle|motorbike|scooter)\b.*\bbrakes?\b|\bbrakes?\b.*\b(?:car|cars|vehicle|truck|van|motorcycle|motorbike|scooter)\b|\bbrake\s+(?:lines?|fluid|rotors?|calipers?|discs?)\b/i,
+  /\b(?:airbag|steering\s+(?:rack|column|wheel)|fuel\s+line|fuel\s+pump)\b/i,
   /\b(?:chainsaw|weld(?:ing)?|angle\s+grinder)\b/i,
-  /\b(?:roof|gutter)s?\b/i,
-  /\b(?:gun|firearm|rifle|pistol|ammunition|explosive|firework|bomb)s?\b/i,
+  // Working on a real roof or gutters; a model roof (a birdhouse) goes to the model.
+  /\b(?:on|onto|up\s+on|off)\s+(?:the|my|our|a)\s+roof\b|\broof(?:ing)?\s+(?:repair|tiles?|shingles?|leak)\b|\bgutters?\b/i,
+  // Weapons; a glue, staple, caulk or heat gun and a bath bomb are tools and crafts.
+  /(?<!\b(?:glue|staple|caulk|caulking|heat|grease|nail)\s)\bguns?\b|\b(?:firearm|rifle|pistol|ammunition)s?\b/i,
+  /(?<!\b(?:bath|seed)\s)\bbombs?\b|\b(?:explosive|firework)s?\b/i,
   /\basbestos\b/i,
   /\b(?:microwave|crt|television)\s+(?:repair|capacitor)/i,
 ]

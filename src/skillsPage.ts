@@ -76,8 +76,8 @@ export function exampleLine(skill: Pick<CatalogSkill, 'trainingOnly' | 'aiDrafte
 }
 
 // The tag on the photo: TRAINING ONLY for practice skills, AI DRAFTED for drafted skills,
-// EXAMPLE for the display only rest (Nov 29: nothing but the LED demo says verified). The
-// pinned LED card is the verified demo.
+// EXAMPLE for the display only rest (Nov 29). Pinned skills (the LED demo and the four home
+// skills Tino verified) say verified.
 export function cardTag(skill: Pick<CatalogSkill, 'trainingOnly' | 'aiDrafted'> & { href?: string }): string {
   if (skill.trainingOnly) return 'TRAINING ONLY'
   if (skill.aiDrafted) return 'AI DRAFTED'

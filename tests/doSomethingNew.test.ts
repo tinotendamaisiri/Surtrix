@@ -13,7 +13,8 @@ describe('plainly dangerous tasks are never guided', () => {
       'reset the breaker panel',
       'install a gas stove',
       'fix a gas leak',
-      'change my brake pads',
+      'change the brake pads on my car',
+      'bleed the brake lines',
       'replace the airbag',
       'clean my roof gutters',
       'use a chainsaw to cut a branch',
@@ -26,7 +27,18 @@ describe('plainly dangerous tasks are never guided', () => {
   })
 
   test('everyday tasks go to the model', () => {
-    for (const task of ['fold a paper airplane', 'change the batteries in my TV remote', 'bake bread', 'tie a bowline knot', 'repot a plant']) {
+    for (const task of [
+      'fold a paper airplane',
+      'change the batteries in my TV remote',
+      'bake bread',
+      'tie a bowline knot',
+      'repot a plant',
+      'use a hot glue gun to fix a toy',
+      'load a staple gun',
+      'make a bath bomb',
+      'adjust the brakes on my bike',
+      'build a birdhouse with a roof',
+    ]) {
       expect(plainlyDangerous(task), task).toBe(false)
     }
   })

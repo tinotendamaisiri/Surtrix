@@ -27,8 +27,14 @@ export type CoachSkill = {
 
 // Electronics words (wiring, the LED) only where they fit (Nov 30): the LED demo and skills in
 // an electronics, electrical or soldering trade. The LED is watched only when a step has one.
+// Parts and tools that make a skill electronics whatever its trade says (or when it has none).
+const ELECTRONICS_ITEMS = /\b(?:LEDs?|resistors?|breadboard|capacitors?|transistors?|diodes?|soldering\s+iron|solder|multimeter|jumper\s+wires?|arduino|esp32|raspberry\s+pi|circuit\s+board|pcb)\b/i
+
 export function watchKind(skill: Pick<CoachSkill, 'id' | 'trade' | 'steps'>): WatchKind {
-  const electronics = skill.id === DEMO_SKILL_ID || /electronic|electrical|solder/i.test(skill.trade ?? '')
+  const electronics =
+    skill.id === DEMO_SKILL_ID ||
+    /electronic|electrical|electrician|solder|arduino/i.test(skill.trade ?? '') ||
+    skill.steps.some((s) => [...s.parts, ...(s.tools ?? [])].some((item) => ELECTRONICS_ITEMS.test(item)))
   const led = electronics && skill.steps.some((s) => s.parts.some((p) => /\bLEDs?\b/i.test(p)))
   return { electronics, led }
 }

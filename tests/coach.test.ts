@@ -97,7 +97,9 @@ describe('electronics words only where they fit (Nov 30)', () => {
     expect(watchKind({ id: 'sample-led', steps: [step(['LED'])] })).toEqual({ electronics: true, led: true })
     expect(watchKind({ id: 'x', trade: 'Soldering', steps: [step(['header pins'])] })).toEqual({ electronics: true, led: false })
     expect(watchKind({ id: 'home-fold-a-paper-airplane', trade: 'Home', steps: [step(['sheet of printer paper'])] })).toEqual({ electronics: false, led: false })
-    expect(watchKind({ id: 'y', steps: [step(['LED strip'])] })).toEqual({ electronics: false, led: false })
+    // An LED among the parts makes a skill electronics even with no trade (Create a skill).
+    expect(watchKind({ id: 'y', steps: [step(['LED strip'])] })).toEqual({ electronics: true, led: true })
+    expect(watchKind({ id: 'z', trade: 'Arduino', steps: [step(['USB cable'])] })).toEqual({ electronics: true, led: false })
   })
 
   test('elsewhere the card is the Last step check, with neutral words', () => {

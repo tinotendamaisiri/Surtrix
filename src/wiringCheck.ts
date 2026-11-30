@@ -56,7 +56,7 @@ export async function checkWiring(step: Omit<Step, 'tools'>, jpegBase64: string,
   })
   const result = await Promise.race([
     (electronics ? wiringModel : stepModel).generateContent(
-      [wiringPrompt(step), { type: 'inlineData', inlineData: { mimeType: 'image/jpeg', data: jpegBase64 } }],
+      [wiringPrompt(step, electronics), { type: 'inlineData', inlineData: { mimeType: 'image/jpeg', data: jpegBase64 } }],
       { signal },
     ),
     cancelled,

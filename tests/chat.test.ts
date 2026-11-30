@@ -630,5 +630,6 @@ describe('the camera is on (Nov 30)', () => {
     expect(withoutSeeingDenials("As an AI, I can't see your board. Fold it in half.")).toBe('Fold it in half.')
     // Why the photo shows little is real advice, kept.
     expect(withoutSeeingDenials("I can't see your board, it is too dark. Turn on a light.")).toBe("I can't see your board, it is too dark. Turn on a light.")
+    expect(withoutSeeingDenials("I can't see your board, but the LED should light up. Check the legs.")).toBe('Check the legs.')
   })
 })

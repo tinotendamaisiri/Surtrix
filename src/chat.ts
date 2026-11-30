@@ -344,7 +344,7 @@ const DENIES_SEEING = [
 
 // The reply's sentences that do not say the coach can not see the bench.
 // A sentence about why the photo shows little (dark, blurred, out of view) is real advice, kept.
-const PHOTO_QUALITY = /\b(?:dark|dim\s+light|light(?:ing)?|blurr?y|blurred|out\s+of\s+(?:view|frame|focus)|covered|blocked|too\s+far|glare)\b/i
+const PHOTO_QUALITY = /\b(?:too\s+dark|dark|dim\s+light|turn\s+on\s+a\s+light|more\s+light|lighting|blurr?y|blurred|out\s+of\s+(?:view|frame|focus)|covered|blocked|too\s+far|glare)\b/i
 
 export function withoutSeeingDenials(text: string): string {
   return (text.match(/[^.!?]+[.!?]*\s*/g) ?? [text])

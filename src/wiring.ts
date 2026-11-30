@@ -34,7 +34,7 @@ export const WIRING_SYSTEM_PROMPT =
   'Judge only from the photo. Use short, plain sentences.'
 
 // The current step only: its "done when" already describes the board to judge.
-export function wiringPrompt(step: Omit<Step, 'tools'>): string {
+export function wiringPrompt(step: Omit<Step, 'tools'>, electronics = true): string {
   const parts = step.parts.length > 0 ? step.parts.join(', ') : 'none listed'
   return [
     `Step: ${step.title}`,
@@ -45,7 +45,7 @@ export function wiringPrompt(step: Omit<Step, 'tools'>): string {
     'Is this step done correctly in the photo?',
     'Answer "correct" if the photo shows the step done as described.',
     'Answer "not yet" if something is wrong or missing: say exactly what is wrong in whatIsWrong, and exactly what to move and where in whatToMove.',
-    'Answer "unsure" if the photo does not let you tell, for example the board is out of view, blurred or too dark: say why in whatIsWrong.',
+    `Answer "unsure" if the photo does not let you tell, for example the ${electronics ? 'board' : 'work'} is out of view, blurred or too dark: say why in whatIsWrong.`,
     'When the answer is "correct", leave whatIsWrong and whatToMove empty.',
   ].join('\n')
 }

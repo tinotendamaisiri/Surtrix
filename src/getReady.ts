@@ -135,7 +135,7 @@ const POWER_SWAP =
 // power swap (Nov 30: "A phone charger cable works." for the demo's USB cable). For a power cable
 // (a DC lead, a power cord) or any other power part, it still means a different power source.
 const CABLE_WORDS = /\b(?:charg(?:er|ing)(?:'s|’s)?|usb(?:[\s-]?c)?)\s+(?:cables?|leads?|cords?)\b/gi
-const DATA_CABLE_ITEM = /^(?!.*\b(?:power|dc|ac|mains)\b).*\b(?:usb|data)\b.*\b(?:cables?|leads?|cords?)\b/i
+const DATA_CABLE_ITEM = /^(?!.*\b(?:power|dc|ac|mains|barrel|jack|plug|charging|charge)\b).*\b(?:usb|data)\b.*\b(?:cables?|leads?|cords?)\b/i
 
 export function safeAlternative(itemName: string, alternative: string | null): string | null {
   if (!alternative || !POWER_ITEM.test(itemName)) return alternative

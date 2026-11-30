@@ -208,6 +208,8 @@ test('a power swap for a power part is never offered, whoever wrote it; other su
   expect(safeAlternative('DC power cable', 'A laptop charger lead works.')).toBeNull()
   expect(safeAlternative('power cord', 'Your laptop charger cord works.')).toBeNull()
   expect(safeAlternative('USB cable', 'A spare USB cord works.')).toBe('A spare USB cord works.')
+  // A USB to barrel plug cable carries power to a jack a laptop charger also fits.
+  expect(safeAlternative('USB to barrel jack cable', 'A laptop charger cable works.')).toBeNull()
   // Not a power part: a cordless battery drill or a voltage tester is a fine substitute.
   expect(safeAlternative('drill', 'A cordless battery drill works.')).toBe('A cordless battery drill works.')
   expect(safeAlternative('power drill', 'A cordless drill with its own battery works.')).toBe('A cordless drill with its own battery works.')

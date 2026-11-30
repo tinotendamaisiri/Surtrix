@@ -180,14 +180,20 @@ const COMMANDS_LINE = 'Say "check again" when you have it, "ready" to start, or 
 // What the coach says about the missing items: "I can't see everything yet. No drill? A
 // screwdriver works for these screws. No USB cable? I don't know a safe alternative here, so
 // get one before you start." The model leaves it empty when there is none or it is not sure.
+// At most this many missing items are spoken one by one; the rest are named in one sentence, so
+// a camera on an empty desk never starts a long list (Nov 30: drafted skills need up to 14 items).
+export const READY_SAID_IN_FULL = 3
+
 export function missingSpeech(missing: readonly Missing[]): string {
   if (missing.length === 0) return READY_ALL_SEEN
-  const lines = missing.map((m) =>
+  const lines = missing.slice(0, READY_SAID_IN_FULL).map((m) =>
     m.alternative
       ? `No ${m.name}? ${sentence(m.alternative)}`
       : `No ${m.name}? I don't know a safe alternative here, so get one before you start.`,
   )
-  return ["I can't see everything yet.", ...lines, COMMANDS_LINE].join(' ')
+  const rest = missing.slice(READY_SAID_IN_FULL).map((m) => m.name)
+  const also = rest.length ? [`I also can't see the ${list(rest)}.`] : []
+  return ["I can't see everything yet.", ...lines, ...also, COMMANDS_LINE].join(' ')
 }
 
 function list(words: string[]): string {

@@ -388,6 +388,15 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     },
     [],
   )
+  // On stacked layouts each new Get ready line brings the bar under the camera into view.
+  const readyBarRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!readyId || !window.matchMedia('(max-width: 1100px)').matches) return
+    // Typing in the chat (for example "skip"): the learner stays where they are.
+    if (document.activeElement?.matches('.ws-chat input, .ws-chat textarea')) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    readyBarRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' })
+  }, [readyId])
 
   function setReady(phase: ReadyPhase) {
     readyPhaseRef.current = phase
@@ -1318,6 +1327,26 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
             <p className="ws-privacy">Video and voice stay on this device. A photo goes to the cloud when Get ready checks your bench, you check a step, or you ask in the chat.</p>
           </div>
           {cameraError && <p className="ws-error">Could not open the camera. Check the browser has permission to use it.</p>}
+          {/* Get ready under the camera on stacked layouts (Nov 30): on a phone the chat is far below,
+              so its latest line and choices show here too. Hidden where the chat sits beside the camera. */}
+          {readyPhase !== 'off' && (
+            <div className="ws-ready-bar" role="group" aria-label="Get ready" ref={readyBarRef}>
+              <p>{chatItems.findLast((i) => i.kind === 'get-ready')?.text}</p>
+              <div className="ws-note-actions">
+                {readyPhase !== 'checking' && !readyLimitShown && (
+                  <button type="button" className="ws-pill" onClick={() => onReadyCommand('check again')}>
+                    Check again
+                  </button>
+                )}
+                <button type="button" className="ws-pill ws-pill-yellow" onClick={() => onReadyCommand('ready')}>
+                  Ready
+                </button>
+                <button type="button" className="ws-pill" onClick={() => onReadyCommand('skip')}>
+                  Skip
+                </button>
+              </div>
+            </div>
+          )}
         </section>
 
         <aside className="ws-right" aria-label="This step">

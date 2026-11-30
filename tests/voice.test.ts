@@ -44,6 +44,13 @@ test('"done" acts only as the whole message; everything else is checked on the d
   expect(spokenAction("I'm done which way does the wire go")).toBe('check')
   expect(spokenAction('Which leg is positive?')).toBe('check')
   expect(spokenAction('um')).toBe('check')
+  // Hands free commands (Nov 30), only when said on their own.
+  for (const t of ['next', 'Next.', 'next step', 'Go next']) expect(spokenAction(t)).toBe('next')
+  for (const t of ['back', 'Go back.', 'previous step']) expect(spokenAction(t)).toBe('back')
+  for (const t of ['repeat', 'Say that again', 'again']) expect(spokenAction(t)).toBe('repeat')
+  expect(spokenAction('what do I do next')).toBe('check')
+  expect(spokenAction('can I go back and fix the fold')).toBe('check')
+  expect(spokenAction('repeat the second fold for me please')).toBe('check')
 })
 
 test('phrases join into one message that goes after 5 s of silence, 30 s after the first phrase, or at the length limit', () => {

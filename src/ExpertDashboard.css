@@ -77,7 +77,7 @@
   padding: 0 16px;
   border-radius: 999px;
   border: 0;
-  background: transparent;
+  background: #1c1610;
   text-decoration: none;
   color: #cfc6b8;
   font: 14px Inter, sans-serif;
@@ -145,7 +145,7 @@
   text-decoration: none;
   border: 1px solid rgba(255, 236, 205, 0.18);
   color: #f4efe6;
-  background: transparent;
+  background: #1c1610;
   cursor: pointer;
   white-space: nowrap;
   box-sizing: border-box;

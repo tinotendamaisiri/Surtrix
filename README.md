@@ -61,9 +61,11 @@ The app today has these screens:
   badges for you to review. Try a sample fills in the demo skill's procedure, to try
   it without a document of your own. Save stores the skill and its steps in
   Firestore and opens its coach. You can edit your own skills later from My skills.
-* Do something new (`#do-something-new`): type or say a hands-on task, and
-  `gemini-3.5-flash-lite` drafts a short skill and opens its coach. Plainly dangerous
-  tasks, such as mains wiring, gas or car brakes, are refused with the reason.
+* Do something new (`#do-something-new`): type or say a hands-on task.
+  `gemini-3.5-flash-lite` checks it is safe to guide and writes notes, then
+  `gemini-4-hydrogen` drafts the skill the same way as Create a skill and opens its
+  coach. Plainly dangerous tasks, such as mains wiring, gas or car brakes, are
+  refused with the reason.
 * The capture test page (`#capture-test`): a live camera preview, a question box and
   a Capture button. Each capture sends the frame and your question to Gemini and
   shows the answer, whether it came from the device or the cloud, and how long it
@@ -197,21 +199,24 @@ Each job uses the inference mode that suits it:
 |---|---|---|
 | Picking the saved expert answer that fits a learner's question | `InferenceMode.PREFER_ON_DEVICE`: Gemini Nano in Chrome when it is ready, also offline; otherwise the cloud. If Nano was ready but its call failed, the cloud is tried once. | Gemini Nano, or `gemini-3.5-flash-lite` |
 | Watching the bench while the camera is on (which parts are in view, is the LED lit) | `InferenceMode.ONLY_ON_DEVICE`: never sent to the cloud | Gemini Nano |
+| Checking a spoken message was said to the coach about the task, not other talk in the room, before it goes to the chat | `InferenceMode.ONLY_ON_DEVICE`: a message Nano does not pass, or cannot check, never leaves the page | Gemini Nano |
 | Chat replies | The cloud first (`ONLY_IN_CLOUD`), then Nano (`ONLY_ON_DEVICE`) when the cloud cannot answer: offline, a failed call, or no answer in 15 seconds. The app makes this choice, not the SDK, so it never falls back to Nano after a billing or quota refusal. The cloud goes first because Nano gave unsafe substitute advice in tests on Nov 18. | `gemini-3.5-flash-lite`, or Gemini Nano |
 | Get ready (checks the bench before step 1) | `ONLY_IN_CLOUD` | `gemini-3.5-flash-lite` |
 | Step check (judges the work when a step is marked done) | `ONLY_IN_CLOUD` | `gemini-4-hydrogen`, low thinking |
 | Create a skill drafts | `ONLY_IN_CLOUD` | `gemini-4-hydrogen` |
-| Do something new plans | `ONLY_IN_CLOUD` | `gemini-3.5-flash-lite` |
-| The coach's voice | Cloud, streamed | `gemini-3.8-flash-lite-tts`, Achird voice |
+| Do something new: the safety check and notes, then the draft | `ONLY_IN_CLOUD` | `gemini-3.5-flash-lite`, then `gemini-4-hydrogen` |
+| The coach's voice | Cloud, streamed. Lines that never change are made once and kept; with no audio after 4 seconds, the browser's own voice says the line. | `gemini-3.8-flash-lite-tts`, Achird voice |
 
 In short, the device watches and the cloud judges. Gemini Nano does the frequent, private
 looks at the bench on the learner's computer, free and offline too. The cloud model
 makes the judgments that need the most accuracy.
 
 Without Gemini Nano (Safari, Firefox, a phone, or Chrome without the model) the app
-still works through the cloud: Get ready, step checks, chat and saved answers. Only
-watching the bench needs Nano; the coach then says so. This was checked on
-surtrix.com on Nov 30 with Nano hidden from the page.
+still works through the cloud: Get ready, step checks, typed chat and saved answers.
+This was checked on surtrix.com on Nov 30 with Nano hidden from the page. Two things
+need Nano and stay on the device: watching the bench, where the coach says it needs
+Chrome on a computer, and spoken chat messages, where the coach asks you to type
+instead.
 
 The capture test page (`#capture-test`, local development only) tries any of the
 three modes on a camera frame and shows where the answer ran and how long it took.

@@ -53,7 +53,7 @@ The app today has these screens:
 * The expert dashboard (`#expert`): an expert signs in with Google and sees every
   open question with the learner's photo and step, oldest first, and replies. The
   reply reaches the learner live and is saved under the skill's step. Under Your
-  skills, Make a skill opens New skill, and each skill the expert made can be
+  skills, Create a skill opens Create a skill, and each skill the expert made can be
   published to All skills or unpublished. Only Google accounts the Surtrix team lists
   in Firestore's `experts` collection are experts.
 * Create a skill (`#new-skill`): write notes or paste a procedure and attach files,
@@ -214,9 +214,9 @@ makes the judgments that need the most accuracy.
 Without Gemini Nano (Safari, Firefox, a phone, or Chrome without the model) the app
 still works through the cloud: Get ready, step checks, typed chat and saved answers.
 This was checked on surtrix.com on Nov 30 with Nano hidden from the page. Two things
-need Nano and stay on the device: watching the bench, where the coach says it needs
-Chrome on a computer, and spoken chat messages, where the coach asks you to type
-instead.
+need Nano: watching the bench, where the coach says it needs Chrome on a computer,
+and spoken chat messages, where the coach asks you to type instead (Nano checks a
+spoken message on the device before it goes to the cloud chat).
 
 The capture test page (`#capture-test`, local development only) tries any of the
 three modes on a camera frame and shows where the answer ran and how long it took.

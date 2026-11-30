@@ -85,6 +85,10 @@ test('a refusal by the word check names the risk (Nov 30)', () => {
   // Removing it is airbag work.
   expect(plainDanger('remove the steering wheel on my car')).toBe('Airbags, steering and fuel lines can seriously injure you, or fail on the road.')
   expect(plainDanger('replace a car brake light bulb')).toBeNull()
+  for (const task of ['removing the steering wheel on my car', 'replacing my steering wheel', 'steering wheel removal', 'unbolt the steering wheel', 'change my steering wheel']) {
+    expect(plainDanger(task), task).toBe('Airbags, steering and fuel lines can seriously injure you, or fail on the road.')
+  }
+  expect(plainDanger('install a steering wheel cover')).toBeNull()
   expect(dangerText(plainDanger('clean my roof gutters')!)).toBe(
     'This one is not safe to learn with an AI coach. A fall from a roof or a ladder can be fatal. Please ask a qualified professional or a Surtrix expert instead.',
   )

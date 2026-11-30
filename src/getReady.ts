@@ -121,12 +121,12 @@ function usable(alternative: string | undefined): string | null {
 
 // A part or tool that powers the build: a power module, a supply, a battery, a charger, a cable.
 const POWER_ITEM =
-  /\bpower\b|\bbatter(?:y|ies)\b|\bcells?\b|\bcharger\b|\badapter\b|\bsupply\b|\bcables?\b|\busb\b|\bplug\b|\bmains\b|\bregulator\b|\bconverter\b|\blipo\b|\b18650\b|\bpsu\b|\bbarrel\s+jack\b|\btransformer\b/i
+  /\bpower\b|\bbatter(?:y|ies)\b|\bcells?\b|\bcharger\b|\badapter\b|\bsupply\b|\bcables?\b|\busb\b|\bplug\b|\bmains\b|\bregulators?\b|\bconverters?\b|\b(?:buck|boost|step[\s-]?down|step[\s-]?up)\b|\blm78\d\d\b|\bams1117\b|\bdc\s+jack\b|\bchargers\b|\badapters\b|\blipo\b|\b18650\b|\bpsu\b|\bbarrel\s+jack\b|\btransformer\b/i
 
 // Another source of power named as a substitute: a battery or cell, a voltage, mains, an outlet,
 // a supply, bank, charger or adapter.
 const POWER_SWAP =
-  /\b\d+(?:\.\d+)?\s*v\b|\bvolts?\b|\bvoltage\b|\bbatter(?:y|ies)\b|\b(?:aa|aaa|coin|button)\s+cells?\b|\b\d*\s*aa+s\b|\b(?:cr\d{4}|pp3|lipo|18650)\b|\bmains\b|\b(?:outlet|socket|wall\s+plug|wall\s+wart|the\s+wall)\b|\bpower[\s-]?(?:supply|supplies|bank|banks|adapter|source)\b|\b(?:ac|dc|wall|usb)\s+adapter\b|\bpsu\b|\bbench\s+supply\b|\bchargers?\b|\btransformer\b|\busb\s+port\b/i
+  /\b\d+(?:\.\d+)?\s*v\b|\bvolts?\b|\bvoltage\b|\bbatter(?:y|ies)\b|\b(?:aa|aaa|coin|button)\s+cells?\b|\b(?:\d+\s+)?aa+s?\b|\b(?:cr\d{4}|pp3|lipo|18650)\b|\bli[\s-]?ion\b|\blithium\b|\bpower\s+(?:brick|pack)s?\b|\busb[\s-]?c?\s+(?:port|power)\b|\blab\s+supply\b|\bfrom\s+(?:your|a|the)\s+(?:laptop|computer|pc)\b|\bmains\b|\b(?:outlet|socket|wall\s+plug|wall\s+wart|the\s+wall)\b|\bpower[\s-]?(?:supply|supplies|bank|banks|adapter|source)\b|\b(?:ac|dc|wall|usb)\s+adapter\b|\bpsu\b|\bbench\s+supply\b|\bchargers?\b|\btransformer\b|\busb\s+port\b/i
 
 // A substitute that swaps another source of power in for a power part: never offered, whoever
 // wrote it (Nov 30: "A 9V battery with a snap connector" for the LED demo's 5 V power module).

@@ -16,6 +16,7 @@ import {
   READY_NO_PICTURE,
   readyCommand,
   readyItems,
+  inSentence,
   safeAlternative,
   withoutPowerSwaps,
   readyPrompt,
@@ -249,4 +250,30 @@ test('three missing items need no last sentence; a fourth with a substitute is n
   expect(missingSpeech(four)).toContain("I also can't see the d.")
   expect(missingSpeech([...three, { name: 'e', alternative: null }])).toContain("I also can't see the e: get them before you start.")
   expect(missingSpeech(four)).not.toMatch(/[\u2013\u2014]/)
+})
+
+test('safety gear and anything holding a load is never swapped, whoever suggested it (Nov 30)', () => {
+  // Seen on staging for the brake pads skill.
+  expect(safeAlternative('Floor jack and jack stands', 'A sturdy wooden block works for this.')).toBeNull()
+  for (const item of ['Torque wrench', 'Non contact voltage tester', 'Safety glasses', 'Nitrile gloves', 'Respirator', 'Wheel chocks', 'Ladder', 'Fire extinguisher']) {
+    expect(safeAlternative(item, 'Something else works.'), item).toBeNull()
+  }
+  expect(safeAlternative('Wire brush', 'A stiff plastic brush works.')).toBe('A stiff plastic brush works.')
+  for (const item of ['Axle stands', 'Stepladder', 'Car ramps', 'Eye protection', 'Protective eyewear', 'Hearing protection', 'Earplugs', 'Earmuffs', 'Hard hat', 'Steel toe boots', 'Lock-out tags', 'CO2 extinguisher']) {
+    expect(safeAlternative(item, 'Something else works.'), item).toBeNull()
+  }
+  // Not safety gear: these keep a safe substitute.
+  for (const item of ['DC barrel jack', 'Wiring harness', 'Continuity tester', 'Solder mask']) {
+    expect(safeAlternative(item, 'A spare one from the kit works.'), item).toBe('A spare one from the kit works.')
+  }
+  expect(withoutPowerSwaps([{ name: 'Safety glasses', alternative: 'Sunglasses work.' }])).toEqual([{ name: 'Safety glasses' }])
+})
+
+test('names read naturally inside a sentence; acronyms keep their capitals', () => {
+  expect(inSentence('Floor jack and jack stands')).toBe('floor jack and jack stands')
+  expect(inSentence('USB cable')).toBe('USB cable')
+  expect(inSentence('LED')).toBe('LED')
+  expect(inSentence('breadboard')).toBe('breadboard')
+  expect(inSentence('Arduino Uno')).toBe('Arduino Uno')
+  expect(missingSpeech([{ name: 'Wire brush', alternative: null }])).toContain('No wire brush?')
 })

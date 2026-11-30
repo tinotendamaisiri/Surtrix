@@ -191,8 +191,10 @@ export function missingSpeech(missing: readonly Missing[]): string {
       ? `No ${m.name}? ${sentence(m.alternative)}`
       : `No ${m.name}? I don't know a safe alternative here, so get one before you start.`,
   )
-  const rest = missing.slice(READY_SAID_IN_FULL).map((m) => m.name)
-  const also = rest.length ? [`I also can't see the ${list(rest)}.`] : []
+  const rest = missing.slice(READY_SAID_IN_FULL)
+  // One of them has no safe substitute: the warning to get it stays.
+  const getThem = rest.some((m) => !m.alternative) ? ': get them before you start' : ''
+  const also = rest.length ? [`I also can't see the ${list(rest.map((m) => m.name))}${getThem}.`] : []
   return ["I can't see everything yet.", ...lines, ...also, COMMANDS_LINE].join(' ')
 }
 

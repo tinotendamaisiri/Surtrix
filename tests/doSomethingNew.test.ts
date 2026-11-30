@@ -1,7 +1,7 @@
 // Do something new (Nov 29): what is turned away as dangerous, the checks on the learner's words,
 // and how the model's plan is read.
 import { describe, expect, test } from 'vitest'
-import { DANGER_FALLBACK_REASON, dangerText, NewTaskAnswerError, parseNewTaskPlan, plainlyDangerous, taskProblem } from '../src/doSomethingNew.ts'
+import { DANGER_FALLBACK_REASON, dangerText, NewTaskAnswerError, parseNewTaskPlan, plainDanger, plainlyDangerous, taskProblem } from '../src/doSomethingNew.ts'
 import { DO_SOMETHING_NEW_HASH, screenFromHash } from '../src/screenAddress.ts'
 
 describe('plainly dangerous tasks are never guided', () => {
@@ -72,4 +72,14 @@ test("the model's plan: a dangerous flag is required, text is trimmed", () => {
 
 test('#do-something-new opens the page', () => {
   expect(screenFromHash(DO_SOMETHING_NEW_HASH)).toEqual({ screen: 'do-something-new' })
+})
+
+test('a refusal by the word check names the risk (Nov 30)', () => {
+  expect(plainDanger('swap the brake discs on my truck')).toBe('Brakes that are not fitted right can fail on the road.')
+  expect(plainDanger('replace a light switch')).toBe('Outlets, switches and light fittings run on mains electricity, which can kill.')
+  expect(plainDanger('fix a gas leak')).toBe('Gas can leak, catch fire or explode.')
+  expect(plainDanger('fold a paper airplane')).toBeNull()
+  expect(dangerText(plainDanger('clean my roof gutters')!)).toBe(
+    'This one is not safe to learn with an AI coach. A fall from a roof or a ladder can be fatal. Please ask a qualified professional or a Surtrix expert instead.',
+  )
 })

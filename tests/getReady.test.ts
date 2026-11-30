@@ -16,6 +16,7 @@ import {
   READY_NO_PICTURE,
   readyCommand,
   readyItems,
+  safeModelAlternative,
   readyPrompt,
   ReadyAnswerError,
   startSpeech,
@@ -156,4 +157,23 @@ describe("the learner's commands", () => {
     expect(readyCommand('constructor')).toBeNull()
     expect(readyCommand('')).toBeNull()
   })
+})
+
+test("the model's power substitutes are never offered; the skill's own alternative is (Nov 30)", () => {
+  // Seen on staging for the LED demo's 5 V power module.
+  expect(safeModelAlternative('A 9V battery with a snap connector works for power, it just requires careful wiring.')).toBeNull()
+  for (const alt of ['Two AA batteries work.', 'A 12 volt adapter works.', 'Use a bench power supply.', 'A USB power bank works.', 'Plug it into the mains.']) {
+    expect(safeModelAlternative(alt), alt).toBeNull()
+  }
+  expect(safeModelAlternative('A phone charging cable works for this connection.')).toBe('A phone charging cable works for this connection.')
+  expect(safeModelAlternative(null)).toBeNull()
+  const items = [{ name: 'power module', kind: 'part' as const }, { name: 'drill', kind: 'tool' as const, alternative: 'A 12V cordless driver works.' }]
+  const findings = [
+    { name: 'power module', seen: false, alternative: 'A 9V battery works.' },
+    { name: 'drill', seen: false, alternative: '' },
+  ]
+  expect(missingItems(items, findings)).toEqual([
+    { name: 'power module', alternative: null },
+    { name: 'drill', alternative: 'A 12V cordless driver works.' },
+  ])
 })

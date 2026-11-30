@@ -104,4 +104,9 @@ test('a drafted title reads in sentence case like every other skill (Nov 30)', (
   expect(sentenceCaseTitle('Fold a paper airplane')).toBe('Fold a paper airplane')
   // A name of its own in an otherwise sentence case title is kept.
   expect(sentenceCaseTitle('Set up an Arduino blink sketch')).toBe('Set up an Arduino blink sketch')
+  // Names with a capital inside and long acronyms are kept, and do not stop the change.
+  expect(sentenceCaseTitle('Replace a MacBook Keyboard')).toBe('Replace a MacBook keyboard')
+  expect(sentenceCaseTitle('Reset the Wi-Fi Router')).toBe('Reset the Wi-Fi router')
+  expect(sentenceCaseTitle('Wire an HDMI Cable')).toBe('Wire an HDMI cable')
+  expect(sentenceCaseTitle('Flash an ESP32 Board')).toBe('Flash an ESP32 board')
 })

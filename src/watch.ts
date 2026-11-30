@@ -8,11 +8,14 @@ export const LED_LIT = ['yes', 'no', 'no LED seen', 'not sure'] as const
 export type LedLit = (typeof LED_LIT)[number]
 
 // ledLit: null where the skill has no LED to watch (Nov 30).
-export type BenchAnswer = { parts: { name: string; seen: Seen }[]; ledLit: LedLit | null }
+// done: Nano's yes or no to the step's "Done when" (Nov 30, auto advance); null when not asked
+// or not answered.
+export type BenchAnswer = { parts: { name: string; seen: Seen }[]; ledLit: LedLit | null; done?: boolean | null }
 
 // What the watch looks for on a skill (Nov 30): an LED only on an electronics skill with an
 // LED among its parts, and electronics words only on an electronics skill.
-export type WatchKind = { electronics: boolean; led: boolean }
+// doneWhen: the step's "Done when", asked as a yes or no question (Nov 30, auto advance).
+export type WatchKind = { electronics: boolean; led: boolean; doneWhen?: string }
 export const ELECTRONICS_WATCH: WatchKind = { electronics: true, led: true }
 
 export class BenchAnswerError extends Error {
@@ -40,12 +43,23 @@ export function benchQuestion(parts: string[], kind: WatchKind = ELECTRONICS_WAT
     `Look at this photo of ${kind.electronics ? 'an electronics workbench' : 'a workbench'}. ` +
     items +
     (kind.led ? 'Say whether any LED in the photo is lit: yes, no, no LED seen, or not sure. ' : '') +
+    (kind.doneWhen?.trim() ? `Is this true in the picture: "${kind.doneWhen.trim()}"? Answer done: yes, no, or not sure. ` : '') +
     'Judge only from the photo.'
   )
 }
 
 // The JSON schema Nano must answer in (Chrome's responseConstraint).
-export function benchAnswerSchema(parts: string[], led = true): object {
+export function benchAnswerSchema(parts: string[], led = true, doneWhen?: string): object {
+  const schema = partsAndLedSchema(parts, led) as { type: string; properties: Record<string, unknown>; required?: string[] }
+  if (!doneWhen?.trim()) return schema
+  return {
+    ...schema,
+    properties: { ...schema.properties, done: { type: 'string', enum: ['yes', 'no', 'not sure'] } },
+    required: [...(schema.required ?? []), 'done'],
+  }
+}
+
+function partsAndLedSchema(parts: string[], led: boolean): object {
   const asked = watchedParts(parts)
   const ledLit = { type: 'string', enum: [...LED_LIT] }
   const partsSchema = {
@@ -77,7 +91,14 @@ function isOneOf<T extends string>(options: readonly T[], value: unknown): value
 
 // Checks Nano's answer against the asked parts. Keeps only those parts, in the asked
 // order, and refuses an answer that is not JSON, misses a part or uses another value.
-export function parseBenchAnswer(text: string, parts: string[], led = true): BenchAnswer {
+export function parseBenchAnswer(text: string, parts: string[], led = true, doneWhen?: string): BenchAnswer {
+  const answer = parsePartsAndLed(text, parts, led)
+  if (!doneWhen?.trim()) return answer
+  const data = JSON.parse(text) as Record<string, unknown>
+  return { ...answer, done: data.done === 'yes' ? true : data.done === 'no' ? false : null }
+}
+
+function parsePartsAndLed(text: string, parts: string[], led: boolean): BenchAnswer {
   let data: unknown
   try {
     data = JSON.parse(text)

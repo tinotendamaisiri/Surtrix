@@ -37,4 +37,3 @@ export function frameBrightness(video: HTMLVideoElement | null): number | null {
   context.drawImage(video, 0, 0, canvas.width, canvas.height)
   return averageBrightness(context.getImageData(0, 0, canvas.width, canvas.height).data)
 }
-

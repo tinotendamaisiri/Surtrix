@@ -154,3 +154,7 @@ export function tooDarkForExpert(brightness: number | null): boolean {
 
 export const TOO_DARK_TEXT =
   'The camera picture is too dark for an expert to see anything. Turn on a light or move the camera, then press Mark step done again.'
+
+// After an unsure chat reply with a picture too dark to send.
+export const TOO_DARK_CHAT_TEXT =
+  'The camera picture is too dark to send to an expert. Turn on a light or move the camera, then ask again.'

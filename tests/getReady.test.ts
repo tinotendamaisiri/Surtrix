@@ -113,7 +113,7 @@ describe('what the coach says', () => {
         { name: 'USB cable', alternative: null },
       ]),
     ).toBe(
-      "I can't see everything yet. No drill? A screwdriver works for these screws. No USB cable? There is no safe alternative, so get one before you start. Say \"check again\" when you have it, \"ready\" to start, or \"skip\".",
+      "I can't see everything yet. No drill? A screwdriver works for these screws. No USB cable? I don't know a safe alternative here, so get one before you start. Say \"check again\" when you have it, \"ready\" to start, or \"skip\".",
     )
     expect(missingSpeech([])).toBe(READY_ALL_SEEN)
   })

@@ -152,14 +152,14 @@ export const READY_LIMIT = 'I have checked a few times already. Say "ready" when
 const COMMANDS_LINE = 'Say "check again" when you have it, "ready" to start, or "skip".'
 
 // What the coach says about the missing items: "I can't see everything yet. No drill? A
-// screwdriver works for these screws. No USB cable? There is no safe alternative, so get one
-// before you start."
+// screwdriver works for these screws. No USB cable? I don't know a safe alternative here, so
+// get one before you start." The model leaves it empty when there is none or it is not sure.
 export function missingSpeech(missing: readonly Missing[]): string {
   if (missing.length === 0) return READY_ALL_SEEN
   const lines = missing.map((m) =>
     m.alternative
       ? `No ${m.name}? ${sentence(m.alternative)}`
-      : `No ${m.name}? There is no safe alternative, so get one before you start.`,
+      : `No ${m.name}? I don't know a safe alternative here, so get one before you start.`,
   )
   return ["I can't see everything yet.", ...lines, COMMANDS_LINE].join(' ')
 }

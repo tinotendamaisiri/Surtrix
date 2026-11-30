@@ -19,10 +19,10 @@ The app today has these screens:
   with no kit. Then the skills experts published under From experts, and All skills,
   a grid of 48 skills:
   * the four home skills, verified by Tino, first;
-  * 37 skills drafted with AI for Tino's expert account, which open with Start and
+  * 36 skills drafted with AI for Tino's expert account, which open with Start and
     say "AI drafted" until he reviews them;
-  * 7 examples that are display only: three first aid skills, the control panel
-    relay, the chainsaw, MIG welding and the light switch.
+  * 8 examples that are display only: three first aid skills, the control panel
+    relay, the chainsaw, MIG welding, the light switch and the brake pads.
 
   My skills lists the skills you saved, newest first. The landing and the Skills page
   read one skills catalog (`src/skillCatalog.ts`). Every skill that opens, the demo

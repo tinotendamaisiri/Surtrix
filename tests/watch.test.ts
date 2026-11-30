@@ -263,3 +263,24 @@ describe('LED and electronics words only where they fit (Nov 30)', () => {
     expect(describeBenchAnswer(answer)).toBe('Seen: sheet of printer paper.')
   })
 })
+
+// Auto advance (Nov 30): Nano also answers yes or no to the step's "Done when".
+it('the bench question asks about Done when, neutrally, and the answer carries it', () => {
+  const kind = { electronics: false, led: false, doneWhen: 'The paper lies flat with a long side toward you.' }
+  const q = benchQuestion(['sheet of printer paper'], kind)
+  expect(q).toContain('Is this true in the picture: "The paper lies flat with a long side toward you."?')
+  expect(q).toContain('Judge only from the photo.')
+  const schema = benchAnswerSchema(['sheet of printer paper'], false, kind.doneWhen) as { properties: Record<string, unknown>; required: string[] }
+  expect(schema.required).toEqual(['parts', 'done'])
+  expect(schema.properties.done).toEqual({ type: 'string', enum: ['yes', 'no', 'not sure'] })
+  const yes = parseBenchAnswer('{"parts":{"sheet of printer paper":"yes"},"done":"yes"}', ['sheet of printer paper'], false, kind.doneWhen)
+  expect(yes.done).toBe(true)
+  expect(parseBenchAnswer('{"parts":{"sheet of printer paper":"yes"},"done":"no"}', ['sheet of printer paper'], false, kind.doneWhen).done).toBe(false)
+  expect(parseBenchAnswer('{"parts":{"sheet of printer paper":"yes"},"done":"not sure"}', ['sheet of printer paper'], false, kind.doneWhen).done).toBeNull()
+  // Without Done when nothing changes.
+  expect(benchQuestion(['LED'])).not.toContain('Is this true')
+  expect(parseBenchAnswer('{"parts":{"LED":"yes"},"ledLit":"no"}', ['LED']).done).toBeUndefined()
+  // A step with only a Done when still has a schema to answer.
+  const only = benchAnswerSchema([], false, 'The LED is lit.') as { required: string[] }
+  expect(only.required).toEqual(['done'])
+})

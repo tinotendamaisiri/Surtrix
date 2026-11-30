@@ -40,10 +40,10 @@ function hasNano(): boolean {
 }
 
 // Nano answers in JSON that keeps to the schema built from these parts.
-function benchModel(parts: string[], led: boolean): GenerativeModel {
+function benchModel(parts: string[], led: boolean, doneWhen?: string): GenerativeModel {
   return getGenerativeModel(ai, {
     mode: InferenceMode.ONLY_ON_DEVICE,
-    onDeviceParams: { createOptions, promptOptions: { responseConstraint: benchAnswerSchema(parts, led) } },
+    onDeviceParams: { createOptions, promptOptions: { responseConstraint: benchAnswerSchema(parts, led, doneWhen) } },
   })
 }
 
@@ -68,7 +68,7 @@ async function askNano(model: GenerativeModel, parts: string[], kind: WatchKind,
   const ms = Math.round(performance.now() - started)
   const source = result.response.inferenceSource
   if (source !== InferenceSource.ON_DEVICE) throw new NotOnDeviceError()
-  return { answer: parseBenchAnswer(result.response.text(), parts, kind.led), source, at: new Date(), ms }
+  return { answer: parseBenchAnswer(result.response.text(), parts, kind.led, kind.doneWhen), source, at: new Date(), ms }
 }
 
 export type BenchWatch = {
@@ -96,8 +96,8 @@ export function useBenchWatch(
   const [latest, setLatest] = useState<BenchLook | null>(null)
   // The question Nano is answering, so a new step never asks a second one at the same time.
   const inFlight = useRef<Promise<unknown>>(Promise.resolve())
-  const { electronics, led } = kind
-  const model = useMemo(() => benchModel(parts, led), [parts, led])
+  const { electronics, led, doneWhen } = kind
+  const model = useMemo(() => benchModel(parts, led, doneWhen), [parts, led, doneWhen])
 
   useEffect(() => {
     let current = true
@@ -118,7 +118,7 @@ export function useBenchWatch(
   }, [])
 
   // A step with nothing to look for (no parts, and no LED to watch) asks Nano nothing (Nov 30).
-  const idle = !led && parts.every((p) => p.trim() === '')
+  const idle = !led && !doneWhen?.trim() && parts.every((p) => p.trim() === '')
   const watching = cameraOn && visible && deviceStatus === 'available' && !idle
 
   useEffect(() => {
@@ -133,7 +133,7 @@ export function useBenchWatch(
       if (stopped) return
       const frame = grabFrameBase64(videoRef.current)
       if (!frame) return lookAgain(NO_PICTURE_RETRY_MS)
-      const call = askNano(model, parts, { electronics, led }, frame)
+      const call = askNano(model, parts, { electronics, led, doneWhen }, frame)
       inFlight.current = call.catch(() => {})
       try {
         const answer = await call
@@ -155,7 +155,7 @@ export function useBenchWatch(
       // comes back or the step changes, the coach waits for a fresh one.
       setLatest(null)
     }
-  }, [watching, model, parts, stepId, videoRef, electronics, led])
+  }, [watching, model, parts, stepId, videoRef, electronics, led, doneWhen])
 
   function prepare() {
     if (!hasNano() || deviceStatus === 'available' || deviceStatus === 'unavailable') return

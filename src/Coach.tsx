@@ -149,6 +149,9 @@ export default function Coach({ skill }: { skill: CoachSkill | undefined }) {
   return <CoachScreen skill={skill} />
 }
 
+// Yes readings in a row before the step moves on by itself (Tino, Nov 30).
+const AUTO_ADVANCE_READINGS = 2
+
 function CoachScreen({ skill }: { skill: CoachSkill }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -175,7 +178,11 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   // Electronics words and the LED only where they fit (Nov 30).
   const kind = watchKind(skill)
   const words = stepCheckWords(kind.electronics)
-  const watch = useBenchWatch(videoRef, cameraOn && !progress.finished, step.id, step.parts, kind)
+  // Auto advance (Nov 30): Nano also answers yes or no to the step's "Done when".
+  const watch = useBenchWatch(videoRef, cameraOn && !progress.finished, step.id, step.parts, { ...kind, doneWhen: step.doneWhen })
+  // Readings in a row where Nano said the step's "Done when" is true, for this step.
+  const doneReadingsRef = useRef<{ stepId: string; count: number }>({ stepId: '', count: 0 })
+  const autoAdvancedRef = useRef(false)
   // Talking to the Workspace (#80): each spoken message, recognised on the device. Turning
   // listening on starts loading Nano for the voice check (settled o).
   const listening = useListening(
@@ -747,6 +754,16 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
     // While getting ready the learner is showing the bench, not doing step 1.
     if (readyPhaseRef.current !== 'off') return
     if (progress.finished || look.stepId !== step.id) return
+    // Auto advance (Nov 30): two yes readings in a row move to the next step, no tap needed.
+    const counted = doneReadingsRef.current.stepId === look.stepId ? doneReadingsRef.current.count : 0
+    const count = look.answer.done === true ? counted + 1 : 0
+    doneReadingsRef.current = { stepId: look.stepId, count }
+    if (count >= AUTO_ADVANCE_READINGS && !checking) {
+      doneReadingsRef.current = { stepId: '', count: 0 }
+      autoAdvancedRef.current = true
+      move(markStepDone)
+      return
+    }
     const { state, say } = cantSeeAfterReading(cantSeeRef.current, look.stepId, look.answer)
     cantSeeRef.current = state
     if (!say) return
@@ -754,6 +771,8 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
       appendItem(items, { id: newChatId(), at: Date.now(), kind: 'bench', stepId: look.stepId, said: say.said, text: cantSeeText(say) }),
     )
     if (say.said === 'cant-see') setChatOpen(true)
+    // Only a new reading acts; checking and move are read as they are then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watch.look, step.id, progress.finished])
 
   // A new step, or a wiring check starting or ending, lets the next "done" act.
@@ -1209,8 +1228,14 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
   useEffect(() => {
     if (stepSpokenRef.current === here) return
     stepSpokenRef.current = here
-    if (progress.finished) voice.newStep({ id: `step-${Date.now()}`, stepId: FINISHED, text: ALL_DONE_SPEECH })
-    else voice.newStep({ id: `step-${Date.now()}`, stepId: step.id, text: currentStepSpeech(), fixed: true })
+    // After an auto advance the coach says so first (Nov 30).
+    const auto = autoAdvancedRef.current
+    autoAdvancedRef.current = false
+    if (progress.finished) voice.newStep({ id: `step-${Date.now()}`, stepId: FINISHED, text: auto ? `Step done. ${ALL_DONE_SPEECH}` : ALL_DONE_SPEECH })
+    else if (auto) {
+      voice.newStep({ id: `step-${Date.now()}`, stepId: step.id, text: 'Step done. Next:' })
+      voice.say({ id: `step-said-${Date.now()}`, stepId: step.id, text: currentStepSpeech(), fixed: true })
+    } else voice.newStep({ id: `step-${Date.now()}`, stepId: step.id, text: currentStepSpeech(), fixed: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [here])
   const currentNotice = chatItems.find((i) => i.id === currentAutoId && i.kind === 'auto' && i.auto.kind === 'notice')

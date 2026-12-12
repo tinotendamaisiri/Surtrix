@@ -1,7 +1,7 @@
-# Surtrix
+# Surtrix Tech
 
-Surtrix is an expert over your shoulder for hands-on work. You upload a procedure
-(a manual, SOP or guide), point a camera at your bench, and Surtrix guides you step
+Surtrix Tech is an expert over your shoulder for hands-on work. You upload a procedure
+(a manual, SOP or guide), point a camera at your bench, and Surtrix Tech guides you step
 by step, catches mistakes, and calls a live human expert when the AI is unsure.
 Expert answers are saved to the skill and reused, including offline.
 
@@ -54,7 +54,7 @@ The app today has these screens:
   open question with the learner's photo and step, oldest first, and replies. The
   reply reaches the learner live and is saved under the skill's step. Under Your
   skills, Create a skill opens Create a skill, and each skill the expert made can be
-  published to All skills or unpublished. Only Google accounts the Surtrix team lists
+  published to All skills or unpublished. Only Google accounts the Surtrix Tech team lists
   in Firestore's `experts` collection are experts.
 * Create a skill (`#new-skill`): write notes or paste a procedure and attach files,
   and `gemini-4-hydrogen` in the cloud drafts the steps, tools, parts and safety
@@ -75,7 +75,7 @@ The app today has these screens:
 ## Run it locally
 
 You need Node 24.12 or newer, Java 21 and Chrome on a desktop computer. On a Mac,
-install Java 21 with `brew install --cask temurin@21`. Surtrix's scripts pick Java 21
+install Java 21 with `brew install --cask temurin@21`. Surtrix Tech's scripts pick Java 21
 for their own commands, so other projects keep their Java.
 
 ```
@@ -120,7 +120,7 @@ allow camera access, type a question and click Capture.
 
 `scripts/seedDemoSkill.ts` writes the demo skill (`src/demoSkill.ts`) as
 `skills/sample-led` with steps `step-1` to `step-4`, and 3 saved expert answers from
-the Surtrix team for common beginner mistakes on steps 2 and 4. `npm run dev:local` runs it
+the Surtrix Tech team for common beginner mistakes on steps 2 and 4. `npm run dev:local` runs it
 against the emulator. With `npm run emulators` and `npm run dev` in separate
 terminals, run it once the emulators are up, with `.env.local` so it finds this
 worktree's emulator:
@@ -269,7 +269,7 @@ its 24 hour window.
 
 `src/firebase-config.ts` contains the Firebase web API key. It is public by design:
 every visitor's browser receives it, and it is not a secret. It is protected by
-key restrictions (it only works from the Surtrix sites and localhost 5173 to 5175,
+key restrictions (it only works from the Surtrix Tech sites and localhost 5173 to 5175,
 and only for the Firebase services the app uses: App Check, AI Logic, Firestore and
 Authentication) and by App Check, which refuses requests that do not come from the
 real app.

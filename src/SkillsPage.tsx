@@ -76,7 +76,7 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
   return (
     <main className="skills-page">
       <header className="skills-header">
-        <a href="#" className="skills-home" aria-label="Surtrix home">
+        <a href="#" className="skills-home" aria-label="Surtrix Tech home">
           <Wordmark white />
         </a>
         <nav className="skills-nav" aria-label="Pages">
@@ -105,7 +105,7 @@ export default function SkillsPage({ tab }: { tab: SkillsTab }) {
         <div className="skills-intro">
           <div>
             <h1>What do you want to work on today?</h1>
-            <p>Pick a skill. Surtrix watches each step with you.</p>
+            <p>Pick a skill. Surtrix Tech watches each step with you.</p>
           </div>
           <nav className="skills-tabs" aria-label="Skills">
             <a href={SKILLS_HASH} className="skills-tab" aria-current={tab === 'all' ? 'page' : undefined}>

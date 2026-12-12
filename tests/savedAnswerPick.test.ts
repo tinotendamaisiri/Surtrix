@@ -27,7 +27,7 @@ const at = (ms: number) => ({ toDate: () => new Date(ms) })
 
 const stepFour: SavedAnswer[] = demoAnswers
   .filter((a) => a.stepId === 'step-4')
-  .map((a, i) => ({ id: a.id, question: a.question, answer: a.answer, expertName: 'Surtrix team', createdAt: new Date(i) }))
+  .map((a, i) => ({ id: a.id, question: a.question, answer: a.answer, expertName: 'Surtrix Tech team', createdAt: new Date(i) }))
 
 describe('reading a saved answer', () => {
   test('keeps a whole answer, trimmed, with its time', () => {

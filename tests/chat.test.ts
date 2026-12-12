@@ -114,7 +114,7 @@ test('only the last 6 earlier messages go with a new one', () => {
   const history = Array.from({ length: 9 }, (_, i) => ({ from: i % 2 ? ('ai' as const) : ('learner' as const), text: `m${i}` }))
   const prompt = chatPrompt({ ...context, history })
   expect(prompt).not.toContain('m2')
-  expect(prompt).toContain('Surtrix: m3\nLearner: m4')
+  expect(prompt).toContain('Surtrix Tech: m3\nLearner: m4')
   expect(prompt).toContain('Learner: m8')
 })
 
@@ -638,7 +638,7 @@ describe('the camera is on (Nov 30)', () => {
 })
 
 test('a reply that only repeats the saved answer is said once, as the expert\'s (Nov 30)', () => {
-  const saved = { id: 'demo-led-in-rail', question: 'I pushed the LED straight into the red rail. Is that right?', answer: "Not for this skill. Take the LED out of the rail and put its two legs in two different rows in the middle of the breadboard. Then put the resistor between the red positive rail and the row of the LED's long leg.", expertName: 'Surtrix team', createdAt: new Date(1) }
+  const saved = { id: 'demo-led-in-rail', question: 'I pushed the LED straight into the red rail. Is that right?', answer: "Not for this skill. Take the LED out of the rail and put its two legs in two different rows in the middle of the breadboard. Then put the resistor between the red positive rail and the row of the LED's long leg.", expertName: 'Surtrix Tech team', createdAt: new Date(1) }
   // Seen on staging: the reply was the saved answer's first two sentences.
   const json = JSON.stringify({ reply: "Not for this skill. Take the LED out of the rail and put its two legs in two different rows in the middle of the breadboard. Then put the resistor between the red positive rail and the row of the LED's long leg.", savedAnswerId: 'demo-led-in-rail', unsure: false, aboutPart: 'none' })
   const parsed = parseChatReply(json, [saved])
@@ -656,7 +656,7 @@ test('a reply that only repeats the saved answer is said once, as the expert\'s 
 })
 
 test('the real demo answer repeated, with or without a lead in, is said once', () => {
-  const saved = { id: demoAnswers[0]!.id, question: demoAnswers[0]!.question, answer: demoAnswers[0]!.answer, expertName: 'Surtrix team', createdAt: new Date(1) }
+  const saved = { id: demoAnswers[0]!.id, question: demoAnswers[0]!.question, answer: demoAnswers[0]!.answer, expertName: 'Surtrix Tech team', createdAt: new Date(1) }
   const firstTwo = saved.answer.split('. ').slice(0, 2).join('. ') + '.'
   for (const reply of [firstTwo, `An expert answered this before: ${firstTwo}`, firstTwo.replace("LED's", 'LED’s')]) {
     const json = JSON.stringify({ reply, savedAnswerId: saved.id, unsure: false, aboutPart: 'none' })

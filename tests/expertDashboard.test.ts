@@ -55,8 +55,8 @@ describe('answer photos for learners', () => {
 
 describe('new question alerts on the dashboard (#134)', () => {
   test('the tab title counts the open questions', () => {
-    expect(dashboardTitle(0)).toBe('Surtrix expert')
-    expect(dashboardTitle(3)).toBe('(3) Surtrix expert')
+    expect(dashboardTitle(0)).toBe('Surtrix Tech expert')
+    expect(dashboardTitle(3)).toBe('(3) Surtrix Tech expert')
   })
 
   test('questions already waiting when the page opens are not new; later ones are, once each', () => {

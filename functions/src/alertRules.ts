@@ -87,7 +87,7 @@ export type AlertQuestion = { skillTitle: string; stepNumber: number; stepTitle:
 // The message an expert gets: what the learner is doing, their question, and how to answer.
 export function alertText(question: AlertQuestion, ref: string, link: string): string {
   return [
-    `Surtrix: a learner needs help with "${clip(question.skillTitle, 40)}", step ${question.stepNumber}: ${clip(question.stepTitle, 40)}.`,
+    `Surtrix Tech: a learner needs help with "${clip(question.skillTitle, 40)}", step ${question.stepNumber}: ${clip(question.stepTitle, 40)}.`,
     `They asked: "${clip(question.question, 140)}"`,
     `Reply to this message to answer (start with #${ref} if several are open), or answer with a photo: ${link}`,
   ].join('\n')
@@ -136,11 +136,11 @@ export function isReadyWord(body: string): boolean {
 // What the expert's reply gets back, by WhatsApp.
 export const REPLY_WORDS = {
   sent: 'Thanks, your answer was sent to the learner.',
-  ready: 'You will get Surtrix questions here for the next 24 hours.',
+  ready: 'You will get Surtrix Tech questions here for the next 24 hours.',
   photo: 'Photos can not be saved from WhatsApp. Open the link in the question message to answer with a photo.',
   empty: 'Write your answer in the message.',
   tooLong: `Keep your answer under ${REPLY_MAX_LENGTH} characters.`,
-  nothingOpen: 'There is no open question to answer right now. Open Surtrix to see the questions.',
+  nothingOpen: 'There is no open question to answer right now. Open Surtrix Tech to see the questions.',
   alreadyAnswered: 'That question was already answered.',
   whichOne: 'Several questions are open. Start your reply with the reference from the message, like #K7P2.',
 } as const

@@ -51,7 +51,7 @@ export function learnersHelped(answered: readonly { learnerId: string }[]): numb
 // The tab title while the dashboard is open (#134): the count of open questions first, so it
 // shows in a narrow tab.
 export function dashboardTitle(openCount: number): string {
-  return openCount > 0 ? `(${openCount}) Surtrix expert` : 'Surtrix expert'
+  return openCount > 0 ? `(${openCount}) Surtrix Tech expert` : 'Surtrix Tech expert'
 }
 
 // The questions in this list that were not in the last one, in its order. known is null for the

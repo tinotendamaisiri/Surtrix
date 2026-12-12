@@ -79,7 +79,7 @@ export function signInLearner(): Promise<void> {
 export const CLOUD_MODEL = 'gemini-4-hydrogen'
 
 const SYSTEM_PROMPT =
-  'You are Surtrix, a bench coach for hands-on electronics work. ' +
+  'You are Surtrix Tech, a bench coach for hands-on electronics work. ' +
   'Answer the question about the camera image in two or three short, plain sentences.'
 
 // Gemini Nano in Chrome takes text and JPEG or PNG images, and answers in English text.

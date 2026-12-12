@@ -97,7 +97,7 @@ export default function DoSomethingNew() {
   return (
     <main className="skills-page">
       <header className="skills-header">
-        <a href="#" className="skills-home" aria-label="Surtrix home">
+        <a href="#" className="skills-home" aria-label="Surtrix Tech home">
           <Wordmark white />
         </a>
         <nav className="skills-nav" aria-label="Pages">

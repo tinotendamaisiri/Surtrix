@@ -45,7 +45,7 @@ describe('plainly dangerous tasks are never guided', () => {
 
   test('the reason is said plainly, with a professional or an expert instead', () => {
     expect(dangerText('Mains wiring can kill')).toBe(
-      'This one is not safe to learn with an AI coach. Mains wiring can kill. Please ask a qualified professional or a Surtrix expert instead.',
+      'This one is not safe to learn with an AI coach. Mains wiring can kill. Please ask a qualified professional or a Surtrix Tech expert instead.',
     )
     expect(dangerText('')).toContain(DANGER_FALLBACK_REASON)
     expect(dangerText('x')).not.toMatch(/[–—]/)
@@ -94,7 +94,7 @@ test('a refusal by the word check names the risk (Nov 30)', () => {
   }
   expect(plainDanger('set up my gaming steering wheel')).toBeNull()
   expect(dangerText(plainDanger('clean my roof gutters')!)).toBe(
-    'This one is not safe to learn with an AI coach. A fall from a roof or a ladder can be fatal. Please ask a qualified professional or a Surtrix expert instead.',
+    'This one is not safe to learn with an AI coach. A fall from a roof or a ladder can be fatal. Please ask a qualified professional or a Surtrix Tech expert instead.',
   )
 })
 

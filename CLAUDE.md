@@ -260,7 +260,7 @@ reported, and left for Tino to merge.
   never the Cosynced account. Always pass `--project surtrix-50d22` explicitly, and
   confirm the active account and project before any deploy.
 * `staging` deploys to the staging Hosting site; `main` deploys to the live site
-  (surtrix.com). Batch changes; do not deploy every small change.
+  (surtrix.tech; surtrix.com and www.surtrix.com redirect to it). Batch changes; do not deploy every small change.
 * Verify on the deployed staging site by reading actual Firestore documents and
   real model responses, not just local output or tests. Read the record, not the
   rendered screen.
@@ -268,7 +268,7 @@ reported, and left for Tino to merge.
 ## Firebase web key
 
 * The Firebase web key in `src/firebase-config.ts` is public by design. It is
-  limited to the Surtrix sites (surtrix.com, the live and staging `web.app` and
+  limited to the Surtrix Tech sites (surtrix.tech, surtrix.com, the live and staging `web.app` and
   `firebaseapp.com` addresses, and `http://localhost:5173` to `5175`, one port per
   worktree) and to the APIs the app calls, and the APIs behind it are protected by
   App Check. Never rotate or delete it without Tino.

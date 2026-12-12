@@ -1328,7 +1328,7 @@ function CoachScreen({ skill }: { skill: CoachSkill }) {
           <div className="ws-camera">
             <video ref={videoRef} autoPlay playsInline muted hidden={!cameraOn} />
             {!cameraOn && (
-              <p className="ws-camera-off">Start the camera so Surtrix can watch the bench with you.</p>
+              <p className="ws-camera-off">Start the camera so Surtrix Tech can watch the bench with you.</p>
             )}
             <span className="ws-corner ws-corner-left" aria-hidden="true" />
             <span className="ws-corner ws-corner-right" aria-hidden="true" />

@@ -11,19 +11,19 @@ const sample: EmailQuestion = {
   stepNumber: 2,
   stepTitle: 'Add the resistor',
   question: 'Is the resistor in the right row?',
-  link: 'https://surtrix.com/#expert/q/q-1',
+  link: 'https://surtrix.tech/#expert/q/q-1',
   hasPhoto: true,
 }
 
 describe("the expert's email (#135)", () => {
   test('says the skill, step and question, and links to the question', () => {
-    expect(emailSubject(sample)).toBe('Surtrix: a learner needs help with Light an LED, step 2')
+    expect(emailSubject(sample)).toBe('Surtrix Tech: a learner needs help with Light an LED, step 2')
     expect(emailText(sample)).toBe(
-      'A learner needs help with Light an LED, step 2: Add the resistor.\n\nThey asked: "Is the resistor in the right row?"\n\nTheir bench photo is attached.\n\nAnswer this question: https://surtrix.com/#expert/q/q-1',
+      'A learner needs help with Light an LED, step 2: Add the resistor.\n\nThey asked: "Is the resistor in the right row?"\n\nTheir bench photo is attached.\n\nAnswer this question: https://surtrix.tech/#expert/q/q-1',
     )
     const html = emailHtml(sample)
     expect(html).toContain(`src="cid:${EMAIL_PHOTO_ID}"`)
-    expect(html).toContain('href="https://surtrix.com/#expert/q/q-1"')
+    expect(html).toContain('href="https://surtrix.tech/#expert/q/q-1"')
     expect(html).toContain('>Answer this question</a>')
     for (const words of [emailSubject(sample), emailText(sample), html]) expect(words).not.toMatch(/[\u2013\u2014]/)
   })
@@ -45,7 +45,7 @@ const PROJECT = 'demo-surtrix-email-alerts'
 const app = initializeApp({ projectId: PROJECT }, 'email-alerts-test')
 const db = getFirestore(app)
 const NOW = Date.UTC(2026, 10, 29, 20)
-const SITE = 'https://surtrix.com'
+const SITE = 'https://surtrix.tech'
 const emails: Record<string, string> = { 'expert-1': 'ada@example.com' }
 const emailOf = async (userId: string) => emails[userId] ?? null
 
@@ -96,7 +96,7 @@ describe('emailing the expert about a new question (#135)', () => {
     expect(await email()).toBe('queued')
     const mail = (await db.doc('mail/q-1').get()).data()!
     expect(mail.to).toBe('ada@example.com')
-    expect(mail.message.subject).toBe('Surtrix: a learner needs help with Light an LED, step 2')
+    expect(mail.message.subject).toBe('Surtrix Tech: a learner needs help with Light an LED, step 2')
     expect(mail.message.text).toContain('"Is the resistor in the right row?"')
     expect(mail.message.text).toContain(`${SITE}/#expert/q/q-1`)
     expect(mail.message.text).not.toMatch(/Whatever the learner typed|Also typed|step 9/)

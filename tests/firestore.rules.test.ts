@@ -525,7 +525,7 @@ describe('demo skill', () => {
         question: a.question,
         answer: a.answer,
         expertId: 'surtrix',
-        expertName: 'Surtrix team',
+        expertName: 'Surtrix Tech team',
       })
     }
     const onStep4 = await assertSucceeds(getDocs(collection(db, `skills/${DEMO_SKILL_ID}/steps/step-4/answers`)))
@@ -548,7 +548,7 @@ describe('demo skill', () => {
       'step-3': [],
       'step-4': ['demo-led-backwards', 'demo-no-power'],
     })
-    expect(byStep['step-2'][0].expertName).toBe('Surtrix team')
+    expect(byStep['step-2'][0].expertName).toBe('Surtrix Tech team')
   })
 
   test('neither a learner nor an expert can change or replace a seeded answer', async () => {

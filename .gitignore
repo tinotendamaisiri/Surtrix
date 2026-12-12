@@ -33,3 +33,6 @@ demo-lines.json
 functions/lib
 functions/.env*
 functions/.secret.local
+# Except the live project's public settings (#174), so a deploy never stops to ask for them.
+# Only public values go in it; secrets stay in Secret Manager.
+!functions/.env.surtrix-50d22

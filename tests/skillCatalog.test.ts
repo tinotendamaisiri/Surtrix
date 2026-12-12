@@ -41,7 +41,7 @@ test("the pinned LED card's text is the design's, and its step count is the demo
     level: 'Beginner',
     title: 'Light an LED with a resistor',
     description: 'Place an LED, add a resistor and a wire, then power it on safely.',
-    expert: 'Surtrix team',
+    expert: 'Surtrix Tech team',
   })
   expect(pinnedSkill.steps).toBe(demoSkill.steps.length)
   expect(stepsAndTime(pinnedSkill)).toBe('4 steps · 10 min')

@@ -69,15 +69,15 @@ describe('phone alert rules (#129)', () => {
     const words = alertText(
       { skillTitle: 'Light an LED', stepNumber: 2, stepTitle: 'Add the resistor', question: 'Is the  resistor in the right row?' },
       'K7P2',
-      questionLink('https://surtrix.com/', 'q 1'),
+      questionLink('https://surtrix.tech/', 'q 1'),
     )
     expect(words).toBe(
-      'Surtrix: a learner needs help with "Light an LED", step 2: Add the resistor.\n' +
+      'Surtrix Tech: a learner needs help with "Light an LED", step 2: Add the resistor.\n' +
         'They asked: "Is the resistor in the right row?"\n' +
-        'Reply to this message to answer (start with #K7P2 if several are open), or answer with a photo: https://surtrix.com/#expert/q/q%201',
+        'Reply to this message to answer (start with #K7P2 if several are open), or answer with a photo: https://surtrix.tech/#expert/q/q%201',
     )
     expect(words).not.toMatch(/[\u2013\u2014]/)
-    const long = alertText({ skillTitle: 'S'.repeat(200), stepNumber: 40, stepTitle: 'T'.repeat(200), question: 'Q'.repeat(500) }, 'K7P2', 'https://surtrix.com/#expert/q/AbCdEfGhIjKlMnOpQrSt')
+    const long = alertText({ skillTitle: 'S'.repeat(200), stepNumber: 40, stepTitle: 'T'.repeat(200), question: 'Q'.repeat(500) }, 'K7P2', 'https://surtrix.tech/#expert/q/AbCdEfGhIjKlMnOpQrSt')
     // At most three text message parts (153 characters each), however long the skill or question.
     expect(long.length).toBeLessThanOrEqual(3 * 153)
   })
@@ -100,7 +100,7 @@ describe('phone alert rules (#129)', () => {
   })
 
   test('a long text is cut by whole characters, never through an emoji', () => {
-    const words = alertText({ skillTitle: 'Solder ' + '\u{1F525}'.repeat(60), stepNumber: 1, stepTitle: 'T', question: 'Q' }, 'K7P2', 'https://surtrix.com/#expert/q/x')
+    const words = alertText({ skillTitle: 'Solder ' + '\u{1F525}'.repeat(60), stepNumber: 1, stepTitle: 'T', question: 'Q' }, 'K7P2', 'https://surtrix.tech/#expert/q/x')
     expect(words).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/)
   })
 

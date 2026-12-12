@@ -64,7 +64,7 @@ export default function LandingFooter({ onHow }: { onHow: () => void }) {
       </div>
       <div className="landing-footer-bar">
         <p>
-          © 2026 Surtrix. Open source under{' '}
+          © 2026 Surtrix Tech. Open source under{' '}
           <a
             className="landing-footer-license"
             href="https://github.com/tinotendamaisiri/Surtrix/blob/main/LICENSE"

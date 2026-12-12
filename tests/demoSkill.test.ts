@@ -34,8 +34,8 @@ describe('demo answers', () => {
     ])
   })
 
-  test('are signed by the Surtrix team, not a person', () => {
-    expect(DEMO_EXPERT_NAME).toBe('Surtrix team')
+  test('are signed by the Surtrix Tech team, not a person', () => {
+    expect(DEMO_EXPERT_NAME).toBe('Surtrix Tech team')
   })
 
   test('have trimmed text within the question and reply limits (500 and 2,000 characters)', () => {
@@ -80,7 +80,7 @@ describe('seed writes', () => {
           question: { stringValue: demoAnswers[2].question },
           answer: { stringValue: demoAnswers[2].answer },
           expertId: { stringValue: 'surtrix' },
-          expertName: { stringValue: 'Surtrix team' },
+          expertName: { stringValue: 'Surtrix Tech team' },
         },
       },
       updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }],

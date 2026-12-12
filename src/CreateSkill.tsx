@@ -248,7 +248,7 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
         if (kind === 'document') {
           const mimeType = documentType(file)
           if (!DOCUMENT_TYPES.includes(mimeType)) {
-            setAttachError(`${file.name} is not a document Surtrix can read. Use ${DOCUMENT_ACCEPT.replaceAll(',', ' ')}.`)
+            setAttachError(`${file.name} is not a document Surtrix Tech can read. Use ${DOCUMENT_ACCEPT.replaceAll(',', ' ')}.`)
             continue
           }
           const problem = attachProblem(attached.current, { kind, bytes: file.size })
@@ -474,7 +474,7 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
       <div className="cs-title-row">
         <div>
           <h1>{skillId ? 'Edit your skill' : 'Create a skill'}</h1>
-          <p className="xd-muted">Add whatever you have. Surtrix drafts the steps, tools and safety badges. You check and {expert ? 'publish' : 'save'}.</p>
+          <p className="xd-muted">Add whatever you have. Surtrix Tech drafts the steps, tools and safety badges. You check and {expert ? 'publish' : 'save'}.</p>
         </div>
         <div className="cs-save">
           {/* No save button until the account is known, so an expert never gets the learner's (#118). */}
@@ -513,7 +513,7 @@ export default function CreateSkill({ skillId }: { skillId?: string }) {
             />
           </label>
           <p className="xd-muted xd-small-text">
-            Your WhatsApp number. Only you and Surtrix see it. Leave it empty for no messages. Reply to a message to answer,
+            Your WhatsApp number. Only you and Surtrix Tech see it. Leave it empty for no messages. Reply to a message to answer,
             or open its link to answer with a photo.
           </p>
         </section>
@@ -801,7 +801,7 @@ function Shell({ expert, children }: { expert: { name: string } | null; children
     <div className="xd">
       <header className="xd-header">
         <div className="xd-brand">
-          <a href="#" aria-label="Surtrix home">
+          <a href="#" aria-label="Surtrix Tech home">
             <Wordmark white />
           </a>
           {expert && <span className="xd-lbl xd-brand-label">EXPERT</span>}

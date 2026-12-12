@@ -29,7 +29,7 @@ function clip(text: string, max: number): string {
 }
 
 export function emailSubject(q: EmailQuestion): string {
-  return `Surtrix: a learner needs help with ${clip(q.skillTitle, 60)}, step ${q.stepNumber}`
+  return `Surtrix Tech: a learner needs help with ${clip(q.skillTitle, 60)}, step ${q.stepNumber}`
 }
 
 export function emailText(q: EmailQuestion): string {
@@ -55,7 +55,7 @@ export function emailHtml(q: EmailQuestion): string {
     `<p style="margin:0 0 16px">They asked: <b>&ldquo;${escapeHtml(q.question.trim())}&rdquo;</b></p>`,
     photo,
     `<p style="margin:24px 0"><a href="${escapeHtml(q.link)}" style="display:inline-block;background:#f9d440;color:#0b1e3c;text-decoration:none;font-weight:bold;padding:14px 24px;border-radius:999px">Answer this question</a></p>`,
-    '<p style="color:#5b6472;font-size:13px">You get this because no expert had the Surtrix dashboard open when the question came in.</p>',
+    '<p style="color:#5b6472;font-size:13px">You get this because no expert had the Surtrix Tech dashboard open when the question came in.</p>',
     '</div>',
   ].join('')
 }

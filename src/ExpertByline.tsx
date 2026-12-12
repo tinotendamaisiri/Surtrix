@@ -4,7 +4,7 @@
 export default function ExpertByline({ name }: { name: string }) {
   return (
     <p className="ws-expert-byline">
-      <b>{name.trim() || 'A Surtrix expert'}</b>
+      <b>{name.trim() || 'A Surtrix Tech expert'}</b>
       <span className="ws-verified" aria-hidden="true">
         ✓
       </span>

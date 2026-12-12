@@ -9,7 +9,7 @@ const PROJECT = 'demo-surtrix-phone-alerts-server'
 const app = initializeApp({ projectId: PROJECT }, 'phone-alerts-test')
 const db = getFirestore(app)
 const NOW = Date.UTC(2026, 10, 29, 15)
-const SITE = 'https://surtrix.com'
+const SITE = 'https://surtrix.tech'
 
 beforeAll(() => {
   if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Run through npm test, which starts the Firestore emulator.')
@@ -176,7 +176,7 @@ describe("saving the expert's reply by text", () => {
     expect((await alert('q-8', { ...question(), stepId: 'step-2/answers/x' })).outcome).toBe('no-skill')
   })
 
-  test('the word Surtrix starts the WhatsApp window and is never an answer; a photo reply is not saved', async () => {
+  test('the word Surtrix Tech starts the WhatsApp window and is never an answer; a photo reply is not saved', async () => {
     await alert()
     expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: ' surtrix. ' }, NOW + 10_000)).toBe(REPLY_WORDS.ready)
     expect(await answerByText(db, { from: 'whatsapp:+15550000001', body: 'Row 10, see photo', photos: 1 }, NOW + 20_000)).toBe(REPLY_WORDS.photo)

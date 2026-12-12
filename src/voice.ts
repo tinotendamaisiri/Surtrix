@@ -164,7 +164,7 @@ export function listeningProblem(state: ListeningState): string | null {
     case 'unsupported':
       return 'Voice needs Chrome on a computer.'
     case 'blocked':
-      return 'Allow the microphone to talk to Surtrix.'
+      return 'Allow the microphone to talk to Surtrix Tech.'
     case 'failed':
       return 'Voice could not get ready. Try again later.'
     case 'busy':

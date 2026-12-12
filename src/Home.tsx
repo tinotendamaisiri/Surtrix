@@ -49,7 +49,7 @@ export default function Home({ section }: { section?: 'how' }) {
             over your shoulder.
           </h1>
           <p>
-            Surtrix is a hybrid AI agent for hands-on work: it watches your bench, talks you through each step, warns you
+            Surtrix Tech is a hybrid AI agent for hands-on work: it watches your bench, talks you through each step, warns you
             before you get hurt, and calls in a real expert when it isn&apos;t sure.
           </p>
           <div className="landing-actions">
@@ -88,7 +88,7 @@ function HeroPhoto() {
           src={`/landing/${HERO_IMAGE}`}
           srcSet={`/landing/${HERO_SMALL_IMAGE} 664w, /landing/${HERO_IMAGE} 1327w`}
           sizes="(max-width: 900px) 100vw, 1008px"
-          alt="A student solders a circuit board under a desk lamp while Surtrix shows the current step"
+          alt="A student solders a circuit board under a desk lamp while Surtrix Tech shows the current step"
         />
         <span className="landing-rec" aria-hidden="true" />
         <span className="landing-plume" aria-hidden="true">
@@ -126,7 +126,7 @@ function SkillsSection() {
           <span className="landing-gradient">with an expert behind it.</span>
         </h2>
         <p>
-          Skills from auto mechanics and electronics to cooking, home repair, crafts and lab science. A Surtrix expert answers
+          Skills from auto mechanics and electronics to cooking, home repair, crafts and lab science. A Surtrix Tech expert answers
           your questions, and skills drafted with AI say so until the expert reviews them. Or create your own from any
           procedure.
         </p>
@@ -214,7 +214,7 @@ const steps: { number: string; where: string; title: string; text: string; icon:
     number: '01',
     where: 'YOU OR AN EXPERT',
     title: 'Pick or create a skill',
-    text: 'Pick a skill, or make one from what you already have: documents, photos, a video, a YouTube link or a voice note. Surtrix drafts the steps, tools and safety badges, and you check them.',
+    text: 'Pick a skill, or make one from what you already have: documents, photos, a video, a YouTube link or a voice note. Surtrix Tech drafts the steps, tools and safety badges, and you check them.',
     icon: (
       <>
         <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
@@ -323,7 +323,7 @@ function HowItWorks({ sectionRef }: { sectionRef: RefObject<HTMLElement | null> 
         ))}
       </ol>
       <p className="landing-loop">
-        <b>Every expert answer makes Surtrix smarter.</b> Saved answers come back on device, so help is there even with no
+        <b>Every expert answer makes Surtrix Tech smarter.</b> Saved answers come back on device, so help is there even with no
         signal.
       </p>
     </section>

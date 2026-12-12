@@ -65,7 +65,7 @@ export function GoogleSignInButton({ className, children }: { className: string;
         {children}
       </button>
       {existing && (
-        <Dialog title="This Google account already uses Surtrix" onClose={closeExisting}>
+        <Dialog title="This Google account already uses Surtrix Tech" onClose={closeExisting}>
           <p>{leftBehindText(existing.skills, existing.questions)}</p>
           <div className="acct-btns">
             <button type="button" className="acct-btn acct-primary" onClick={switchAccount} disabled={busy} data-autofocus>

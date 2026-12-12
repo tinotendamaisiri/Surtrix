@@ -108,7 +108,7 @@ test('voice is English, on is on while listening, getting ready or paused, and e
   expect(['listening', 'preparing', 'paused'].every((s) => listeningOn(s as never))).toBe(true)
   expect(['off', 'unsupported', 'blocked', 'failed', 'busy'].some((s) => listeningOn(s as never))).toBe(false)
   expect(listeningProblem('unsupported')).toBe('Voice needs Chrome on a computer.')
-  expect(listeningProblem('blocked')).toBe('Allow the microphone to talk to Surtrix.')
+  expect(listeningProblem('blocked')).toBe('Allow the microphone to talk to Surtrix Tech.')
   expect(listeningProblem('failed')).toBe('Voice could not get ready. Try again later.')
   expect(listeningProblem('listening')).toBeNull()
   expect(listeningProblem('busy')).toBe('Voice is busy in another tab or app. Close it, then turn Listening on again.')
@@ -125,7 +125,7 @@ test('each Start camera turns Listening on, even after the learner turned it off
 test('a microphone refused at the recogniser prompt leaves Listening off with its line', () => {
   expect(stateAfterError('not-allowed')).toBe('blocked')
   expect(stateAfterError('audio-capture')).toBe('blocked')
-  expect(listeningProblem('blocked')).toBe('Allow the microphone to talk to Surtrix.')
+  expect(listeningProblem('blocked')).toBe('Allow the microphone to talk to Surtrix Tech.')
   expect(stateAfterError('service-not-allowed')).toBe('failed')
   expect(stateAfterError('language-not-supported')).toBe('failed')
 })

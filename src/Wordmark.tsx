@@ -3,12 +3,12 @@
 // page (#51) is always dark, so it asks for the white one.
 export default function Wordmark({ white = false }: { white?: boolean }) {
   if (white) {
-    return <img className="wordmark" src="/brand/surtrix-wordmark-white-480.webp" alt="Surtrix" width={160} height={36} />
+    return <img className="wordmark" src="/brand/surtrix-wordmark-white-480.webp" alt="Surtrix Tech" width={160} height={36} />
   }
   return (
     <picture>
       <source srcSet="/brand/surtrix-wordmark-white-480.webp" media="(prefers-color-scheme: dark)" />
-      <img className="wordmark" src="/brand/surtrix-wordmark-navy-480.webp" alt="Surtrix" width={160} height={36} />
+      <img className="wordmark" src="/brand/surtrix-wordmark-navy-480.webp" alt="Surtrix Tech" width={160} height={36} />
     </picture>
   )
 }

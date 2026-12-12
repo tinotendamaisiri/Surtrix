@@ -80,21 +80,21 @@ export default function ExpertDashboard({ questionId }: { questionId?: string })
           {status.state === 'checking' && <p className="xd-muted">Checking your account</p>}
           {status.state === 'signed-out' && (
             <>
-              <h1>For Surtrix experts</h1>
-              <p>Sign in with the Google account the Surtrix team added.</p>
+              <h1>For Surtrix Tech experts</h1>
+              <p>Sign in with the Google account the Surtrix Tech team added.</p>
               <GoogleSignInButton className="xd-btn xd-primary">Sign in with Google</GoogleSignInButton>
               <p className="xd-muted">
                 The skills and questions you made in this browser as a guest stay yours when you sign in. If your Google
-                account already uses Surtrix, you choose whether to switch to it. Signing in alone does not make you an
-                expert: the Surtrix team adds each expert.
+                account already uses Surtrix Tech, you choose whether to switch to it. Signing in alone does not make you an
+                expert: the Surtrix Tech team adds each expert.
               </p>
             </>
           )}
           {status.state === 'not-expert' && (
             <>
-              <h1>Not a Surtrix expert yet</h1>
+              <h1>Not a Surtrix Tech expert yet</h1>
               <p>
-                Your user id is <code>{status.userId}</code>. Send it to the Surtrix team to be added.
+                Your user id is <code>{status.userId}</code>. Send it to the Surtrix Tech team to be added.
               </p>
               <button type="button" className="xd-btn" onClick={signOut}>
                 Sign out
@@ -111,7 +111,7 @@ export default function ExpertDashboard({ questionId }: { questionId?: string })
 function HeaderBrand() {
   return (
     <div className="xd-brand">
-      <a href="#" aria-label="Surtrix home">
+      <a href="#" aria-label="Surtrix Tech home">
         <Wordmark white />
       </a>
       <span className="xd-lbl xd-brand-label">EXPERT</span>
@@ -533,7 +533,7 @@ function OpenQuestions({
           Turn on notifications
         </button>
       )}
-      {notifications === 'denied' && <p className="xd-muted xd-small-text">Notifications are blocked for Surtrix in this browser's settings.</p>}
+      {notifications === 'denied' && <p className="xd-muted xd-small-text">Notifications are blocked for Surtrix Tech in this browser's settings.</p>}
       {notifications === 'unsupported' && <p className="xd-muted xd-small-text">This browser can not show notifications. Keep this tab open to see new questions.</p>}
       <p className="xd-muted xd-small-text">Learners see your answer straight away. It is saved to the skill, so the next learner gets it even offline.</p>
       {failed && <p className="xd-error">Could not load the questions. Reload the page to try again.</p>}

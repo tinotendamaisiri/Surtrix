@@ -161,7 +161,7 @@ export async function cloudThenDevice<R>({
 export const ON_DEVICE_NOTE = 'Answered on this device. Check with an expert before risky steps.'
 
 export const CHAT_INSTRUCTION =
-  'You are Surtrix, an AI coach beside a learner doing a hands on skill. ' +
+  'You are Surtrix Tech, an AI coach beside a learner doing a hands on skill. ' +
   'You are an AI, never a person and never an expert: never say or suggest that you are a ' +
   'human, a person or an expert, never confirm, approve or decide anything on behalf of an ' +
   'expert, and never pretend an expert said something. Only the saved answers come from ' +
@@ -235,7 +235,7 @@ export function chatPrompt(c: ChatContext): string {
       : c.savedAnswers.map((a) => `id: ${a.id}\nQuestion it answered: ${a.question}\nAnswer: ${a.answer}`).join('\n\n')
   const recent = c.history.slice(-HISTORY_SIZE)
   const chat =
-    recent.length === 0 ? 'none' : recent.map((t) => `${t.from === 'learner' ? 'Learner' : 'Surtrix'}: ${t.text}`).join('\n')
+    recent.length === 0 ? 'none' : recent.map((t) => `${t.from === 'learner' ? 'Learner' : 'Surtrix Tech'}: ${t.text}`).join('\n')
   return [
     `Skill: ${c.skillTitle}`,
     `Step ${c.stepNumber} of ${c.stepCount}: ${c.step.title}`,
@@ -306,7 +306,7 @@ export function claimsPersonOrExpert(text: string): boolean {
 
 // Shown and said instead of such a reply: the coach says what it is and offers a real expert.
 export const NOT_AN_EXPERT_REPLY =
-  "I'm Surtrix's AI coach, not an expert or a person, so I can't confirm that for one. Press Ask an expert and a real expert will answer here."
+  "I'm Surtrix Tech's AI coach, not an expert or a person, so I can't confirm that for one. Press Ask an expert and a real expert will answer here."
 
 // A learner's message asking for an expert or a person (#139): it goes to an expert through
 // Ask an Expert instead of the AI. The request word comes right before who is asked ("ask the

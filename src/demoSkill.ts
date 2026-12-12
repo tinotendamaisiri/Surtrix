@@ -11,7 +11,7 @@ export const DEMO_SKILL_ID = 'sample-led'
 export const DEMO_CREATOR_ID = 'surtrix'
 
 // The name learners see on the seeded answers.
-export const DEMO_EXPERT_NAME = 'Surtrix team'
+export const DEMO_EXPERT_NAME = 'Surtrix Tech team'
 
 // Change this text only through the seed script, and keep the 4 steps in this order.
 export const demoSkill: Skill = {

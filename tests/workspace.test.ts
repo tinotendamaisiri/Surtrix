@@ -54,11 +54,11 @@ test('public/workspace holds exactly the demo part pictures', () => {
 
 test("expert cards list the whole skill's answers, the current step's first", () => {
   const answer = (id: string, expertName: string) => ({ id, question: 'q', answer: 'a', expertName, createdAt: null })
-  const byStep = { 'step-2': [answer('a1', 'Surtrix team')], 'step-4': [answer('a2', 'Surtrix team'), answer('a3', 'Tino')] }
+  const byStep = { 'step-2': [answer('a1', 'Surtrix Tech team')], 'step-4': [answer('a2', 'Surtrix Tech team'), answer('a3', 'Tino')] }
   expect(expertCards(demoSteps, byStep, 'step-4').map((c) => [c.stepTitle, c.expertName, c.initials])).toEqual([
-    ['Connect the power', 'Surtrix team', 'ST'],
+    ['Connect the power', 'Surtrix Tech team', 'ST'],
     ['Connect the power', 'Tino', 'T'],
-    ['Add the resistor', 'Surtrix team', 'ST'],
+    ['Add the resistor', 'Surtrix Tech team', 'ST'],
   ])
   expect(expertCards(demoSteps, {}, 'step-1')).toEqual([])
 })
